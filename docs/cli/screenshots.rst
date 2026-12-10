@@ -3,6 +3,10 @@ Capture Screenshots (`--capture-screenshots`)
 
 The `--capture-screenshots` flag controls when screenshots are taken during test execution. This is especially valuable in UI automation to debug failures or detect flaky behavior.
 
+Automatically capture screenshots on test failure with Playwright, Selenium,
+Appium, and other compatible drivers. The plugin detects screenshot-capable
+pages and drivers exposed through pytest fixtures.
+
 Overview
 --------
 

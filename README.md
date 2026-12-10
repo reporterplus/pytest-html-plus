@@ -23,7 +23,7 @@ By default, that generates a portable HTML report and structured JSON output. No
 ## Why pytest-html-plus?
 
 - ⚡ Produce one unified report with or without `pytest-xdist`.
-- 📸 Capture failure screenshots automatically for Selenium and Playwright tests.
+- 📸 Automatically capture screenshots on test failure with Playwright, Selenium, Appium, and other compatible drivers.
 - 📋 Keep errors, traces, logs, stdout, and stderr together in one report.
 - 🔄 Understand flaky tests with complete retry history.
 - 🔗 Share a direct link to an individual test result.
@@ -37,7 +37,7 @@ Run tests in parallel and receive one merged HTML and JSON report without an add
 
 #### 📸 See What Failed Automatically
 
-Capture Selenium and Playwright screenshots automatically and view them alongside the relevant failure context, with no custom hooks or decorators required.
+View screenshots from Playwright, Selenium, Appium, and other compatible drivers alongside the relevant failure context. The plugin detects screenshot-capable pages and drivers exposed through pytest fixtures.
 
 #### 📋 Everything You Need to Investigate a Failure
 
