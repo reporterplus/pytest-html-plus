@@ -9,18 +9,21 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+_Changes merged to `main` but not yet released._
+
+---
+
+## [1.5.0] — 2026-12-11
+
 ### Added
 
 * Added a Dark mode toggle in the HTML report’s Execution Metadata header. Reports open in light mode and reset to light mode on reload.
-* Added a code-editor icon in the Execution Metadata header that opens the free pytest-html-plus extension on the VS Code Marketplace.
+* Added a code editor icon in the Execution Metadata header that opens the free pytest-html-plus extension on the VS Code Marketplace.
 * Added a “Built by reporterplus” footer that links to the pytest-html-plus project repository.
 
 ### Changed
 
 * Clarified that automatic failure screenshots support Appium alongside Playwright, Selenium, and other compatible drivers exposed through pytest fixtures.
-
-### Changed
-
 * **Breaking:** Require Python 3.11 or newer; Python 3.10 users must use an older compatible release.
 * Update the Linux CI matrix to Python 3.11–3.14 and target Python 3.11 in Ruff.
 
@@ -339,7 +342,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
-[Unreleased]: https://github.com/reporterplus/pytest-html-plus/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/reporterplus/pytest-html-plus/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.3.1...v1.4.0
 [1.3.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.2.1...v1.3.0
 [1.2.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.0.1...v1.1.0
