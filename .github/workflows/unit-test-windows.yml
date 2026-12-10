@@ -6,6 +6,9 @@ on:
       - main
       - "[0-9]+\\.[0-9]+\\.[0-9]+"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: windows-latest
