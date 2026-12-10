@@ -1,6 +1,6 @@
-**Find the failure. Spot the pattern. Debug together.**
+**Beyond reporting. Built for faster debugging.**
 
-A self-contained pytest report for faster debugging, with automatic screenshots, similar-error navigation, shareable test links, and parallel execution support
+A self contained pytest report for faster debugging, with automatic screenshots, similar error navigation, shareable test links, and parallel execution support
 
 ➡️ [View Demo Report](https://reporterplus.github.io/pytest-html-plus/)
 
@@ -59,7 +59,7 @@ Copy a direct link to any test result and share it with your team. The report op
 
 <img width="3024" height="1778" alt="ScreenRecording2026-10-03at8 55 26AM-ezgif com-cut" src="https://github.com/user-attachments/assets/0c44a38f-7898-4a4d-8241-4f1d1c57ccfb" />
 
-#### Similar Errors — Spot repeated failure patterns without inspecting every test
+#### Similar Errors — Find the failure. Spot the pattern. Debug together.
 
 The layers badge identifies tests with matching failure messages and lets you navigate between their results. Similar messages may have different causes. Enabled by default; disable with `--plus-similar-errors=false`.
 
@@ -80,7 +80,7 @@ Search tests, errors, traces, issue references, documentation links, and custom 
 
 ## More Built In
 
-Also includes merged JUnit XML export, run metadata, slow-test visibility, reusable profiles, traceability helpers, email delivery, dynamic markers, and configurable output capture.
+Also includes merged JUnit XML export, run metadata, slow test visibility, reusable profiles, traceability helpers, email delivery, dynamic markers, and configurable output capture.
 
 **[See all features and configuration options →](https://pytest-html-plus.readthedocs.io/en/main/)**
 
