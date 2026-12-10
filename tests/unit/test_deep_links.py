@@ -77,9 +77,9 @@ def test_report_uses_subtle_target_highlight_and_accessible_focus(reporter_facto
     content = Path(reporter.output_dir, "report.html").read_text(encoding="utf-8")
 
     assert ".test:target, .test.deep-link-target" in content
-    assert "outline: 2px solid rgba(160, 130, 90, 0.4);" in content
+    assert "outline: 2px solid var(--focus, rgba(160, 130, 90, 0.4));" in content
     assert "box-shadow: 0 2px 8px rgba(80, 65, 45, 0.1);" in content
-    assert ".test:focus-visible { outline: 2px solid #2563eb;" in content
+    assert ".test:focus-visible { outline: 2px solid var(--focus, #2563eb);" in content
 
 
 def test_anchor_is_derived_without_changing_json_result(reporter_factory):

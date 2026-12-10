@@ -27,13 +27,13 @@ def render_similar_errors(groups, results, anchor_for_nodeid):
 
 UI = r"""
 <style>
-.similar-errors-badge { background:transparent; color:#444; border:1px solid #bbb;
+.similar-errors-badge { background:transparent; color:var(--muted, #444); border:1px solid var(--edge, #bbb);
  border-radius:3px; padding:2px 5px; font-size:.85em; cursor:pointer;
  display:inline-flex; align-items:center; gap:4px; vertical-align:middle; }
 .similar-errors-badge svg { flex-shrink:0; }
 #similar-errors-popover { position:fixed; inset:auto; margin:0; z-index:1000;
  box-sizing:border-box; width:min(360px, calc(100vw - 16px)); max-height:50vh;
- overflow:auto; background:white; color:#333; border:1px solid #bbb;
+ overflow:auto; background:var(--surface, white); color:var(--ink, #333); border:1px solid var(--edge, #bbb);
  border-radius:5px; padding:12px; box-shadow:0 3px 12px #0003; }
 #similar-errors-popover .similar-errors-heading { display:flex; align-items:center; gap:8px; }
 #similar-errors-popover .similar-errors-heading strong { flex:1; min-width:0; }
@@ -42,7 +42,7 @@ UI = r"""
 #similar-errors-popover a { display:block; padding:5px 0; overflow-wrap:anywhere; }
 #similar-errors-popover p { overflow-wrap:anywhere; }
 #similar-errors-popover .similar-errors-note { margin-top:10px; padding-top:8px;
- border-top:1px solid #e5e7eb; color:#666; font-size:.8rem; line-height:1.5; }
+ border-top:1px solid var(--edge, #e5e7eb); color:var(--muted, #666); font-size:.8rem; line-height:1.5; }
 #similar-errors-popover .similar-errors-note code { overflow-wrap:anywhere; }
 </style>
 <div id="similar-errors-popover" role="dialog" aria-label="Similar errors in this report" hidden></div>

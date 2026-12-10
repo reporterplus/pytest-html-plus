@@ -248,45 +248,82 @@ class JSONReporter:
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
+      :root {{ color-scheme: light; }}
+      :root[data-theme="dark"] {{
+        color-scheme: dark;
+        --page: #1d1a17;
+        --surface: #26221e;
+        --panel: #2d2925;
+        --raised: #39332d;
+        --ink: #f2ebe2;
+        --muted: #d4c9bd;
+        --edge: #8e8072;
+        --focus: #9ccaff;
+        --link: #9ccaff;
+        --visited: #d6bbff;
+        --pass-bg: #20372a;
+        --pass-fg: #a9e6bc;
+        --pass-accent: #6bc487;
+        --fail-bg: #40262b;
+        --fail-fg: #ffc1c3;
+        --fail-accent: #eb8c94;
+        --skip-bg: #3b311d;
+        --skip-fg: #f6d68e;
+        --error-bg: #482820;
+        --error-fg: #ffc6b0;
+        --error-accent: #ed9b81;
+        --blue-bg: #214d70;
+        --blue-fg: #e4f3ff;
+        --flaky-bg: #694719;
+        --flaky-fg: #ffdfa1;
+      }}
+      [data-theme="dark"] a:link {{ color: var(--link); }}
+      [data-theme="dark"] a:visited {{ color: var(--visited); }}
+      .report-metadata-heading {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }}
+      #theme-toggle {{ font: inherit; font-size: .8rem; cursor: pointer; min-height: 28px; padding: 2px 8px;
+        border: 1px solid var(--edge, #888); border-radius: 4px; background: var(--panel, #fff); color: var(--ink, #333); }}
+      #theme-toggle[aria-pressed="true"] {{ background: var(--raised); }}
+      #theme-toggle:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
     
       body {{
   font-family: Arial, sans-serif;
   padding: 1rem;
-  background: #FAF7F2;  
+  background: var(--page, #FAF7F2);
+  color: var(--ink, #000);
 }}
       .test {{
-   border: 1px solid #D9C3A5; 
+   border: 1px solid var(--edge, #D9C3A5);
   margin-bottom: 0.5rem;
   border-radius: 5px;
-  background: #FDFBF7;     
+  background: var(--surface, #FDFBF7);
 }}
       .header {{ padding: 0.5rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }}
       .header.passed {{
-  background: #E1F3E8; 
-  color: #1E6B3A;   
-  border-left: 4px solid #2E7D32;
+  background: var(--pass-bg, #E1F3E8);
+  color: var(--pass-fg, #1E6B3A);
+  border-left: 4px solid var(--pass-accent, #2E7D32);
 }}
       .header.failed {{
-  background: #FBE4E4;   
-  color: #8B1E1E;      
-  border-left: 4px solid #C62828;
+  background: var(--fail-bg, #FBE4E4);
+  color: var(--fail-fg, #8B1E1E);
+  border-left: 4px solid var(--fail-accent, #C62828);
 }}
       .header.skipped {{
-  background: #fff8e1;
-  color: #b36b00;
+  background: var(--skip-bg, #fff8e1);
+  color: var(--skip-fg, #925800);
 }}
       .header.error {{
-  background: #fdecea;
-  color: #b71c1c;
+  background: var(--error-bg, #fdecea);
+  color: var(--error-fg, #b71c1c);
 }}
-      .details {{ padding: 0.5rem 1rem; display: none; border-top: 1px solid #ddd; }}
+      .details {{ padding: 0.5rem 1rem; display: none; border-top: 1px solid var(--edge, #ddd); }}
       .toggle::before {{ content: "▶"; display: inline-block; margin-right: 0.5rem; transition: transform 0.3s ease; }}
       .header.expanded .toggle::before {{ transform: rotate(90deg); }}
       .checkbox-container {{ margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }}
       .details-content {{ display: flex; gap: 1rem; align-items: flex-start; }}
       .details-text {{ flex: 1; min-width: 0; }}
       .details-screenshot {{ flex-shrink: 0; margin: 1rem; box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1); }}
-      .details-screenshot img {{width: 300px; height: 200px; object-fit: contain; border: 1px solid #ccc; border-radius: 3px; background: #f8f8f8; cursor: pointer; transition: transform 0.2s ease; }}
+      .details-screenshot img {{width: 300px; height: 200px; object-fit: contain; border: 1px solid var(--edge, #ccc); border-radius: 3px; background: var(--panel, #f8f8f8); cursor: pointer; transition: transform 0.2s ease; }}
       .details-screenshot img:hover {{  transform: scale(1.05); }}
       
       /* Handle content wrapping */
@@ -336,10 +373,10 @@ class JSONReporter:
         .checkbox-container {{ flex-direction: column; gap: 0.5rem; }}
         .checkbox-container label {{ margin-left: 0 !important; }}
       }}
-      .details-screenshot img.fullscreen {{ position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); width: auto; height: auto; max-width: 90vw; max-height: 90vh; z-index: 1000; background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
+      .details-screenshot img.fullscreen {{ position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); width: auto; height: auto; max-width: 90vw; max-height: 90vh; z-index: 1000; background: var(--panel, white); box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
       .fullscreen-overlay {{ position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 999; display: none; }}  
       .search-container {{ margin-bottom: 1rem; }}
-      .search-container input {{ box-sizing: border-box; }}
+      .search-container input {{ box-sizing: border-box; border: 1px solid var(--edge, #ccc); }}
       .header-section {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
       .test-info {{ flex: 1; min-width: 200px; word-break: break-word; white-space: normal; }}
       .meta {{ justify-content: flex-start; flex: 1; word-break: break-word; white-space: normal; }}
@@ -351,25 +388,25 @@ class JSONReporter:
       .header a {{ word-break: break-all; overflow-wrap: break-word; max-width: 150px; display: inline-block; }}
       .nodeid-badge code {{ word-break: break-all; overflow-wrap: break-word; max-width: 300px; }}
       
-      .inline-copy-btn {{ cursor: pointer; background: none; border: 1px solid #ddd; border-radius: 3px; padding: 2px 4px; font-size: 0.8em; margin-left: 8px; color: #666; transition: all 0.2s ease; line-height: 1; }} 
-      .inline-copy-btn:hover {{ border-color: #999; background: #f5f5f5; color: #333; }}
+      .inline-copy-btn {{ cursor: pointer; background: none; border: 1px solid var(--edge, #ddd); border-radius: 3px; padding: 2px 4px; font-size: 0.8em; margin-left: 8px; color: var(--muted, #666); transition: all 0.2s ease; line-height: 1; }}
+      .inline-copy-btn:hover {{ border-color: var(--muted, #999); background: var(--raised, #f5f5f5); color: var(--ink, #333); }}
       .test:target, .test.deep-link-target {{
-        outline: 2px solid rgba(160, 130, 90, 0.4);
+        outline: 2px solid var(--focus, rgba(160, 130, 90, 0.4));
         outline-offset: 1px;
         box-shadow: 0 2px 8px rgba(80, 65, 45, 0.1);
       }}
-      .test:focus-visible {{ outline: 2px solid #2563eb; outline-offset: 2px; }}
+      .test:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
       .test {{ scroll-margin-top: 1rem; }}
-      .error-content pre {{ background: #fef2f2; border-left: 4px solid #dc2626; padding: 12px; border-radius: 4px; color: #7f1d1d; margin: 8px 0; }}
-      .trace-content pre {{ background: #fef7ed; border-left: 4px solid #ea580c; padding: 12px; border-radius: 4px; color: #9a3412; margin: 8px 0; }}
-      .details-text div pre {{ background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 4px; margin: 8px 0; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.85em; line-height: 1.4; }}
-      .details-text div strong {{ display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; color: #374151; }}
+      .details-text div pre {{ background: var(--panel, #f8fafc); border: 1px solid var(--edge, #e2e8f0); padding: 12px; border-radius: 4px; margin: 8px 0; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.85em; line-height: 1.4; }}
+      .details-text .error-content pre {{ background: var(--fail-bg, #f8fafc); border-left-color: var(--fail-accent, #e2e8f0); color: var(--fail-fg, #7f1d1d); }}
+      .details-text .trace-content pre {{ background: var(--error-bg, #f8fafc); border-left-color: var(--error-accent, #e2e8f0); color: var(--error-fg, #9a3412); }}
+      .details-text div strong {{ display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; color: var(--ink, #374151); }}
       .trace-content strong, .error-content strong {{ margin-bottom: 12px; }}
       .report-metadata {{
         margin-bottom: 5px;
         font-family: sans-serif;
-        background: #f9f9f9;
-        border: 1px solid #ddd;
+        background: var(--panel, #f2f4f7);
+        border: 1px solid var(--edge, #ddd);
         border-radius: 3px;
         padding: 5px;
     }}
@@ -386,7 +423,7 @@ class JSONReporter:
     }}
     
     .muted-hint code {{
-  background: #f1f5f9;
+  background: var(--raised, #f1f5f9);
   padding: 2px 4px;
   border-radius: 4px;
   font-size: 0.9em;
@@ -395,17 +432,35 @@ class JSONReporter:
     .report-metadata th, .report-metadata td {{
         text-align: left;
         padding: 8px;
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid var(--edge, #ddd);
     }}
 
     .report-metadata th {{
-        background-color: #eee;
+        background-color: var(--raised, #eee);
         width: 200px;
     }}
+    .details-text details {{ margin-top:8px; border:1px solid var(--edge, #ddd); border-radius:4px; padding:6px; }}
+    .nodeid-badge {{ display:flex; align-items:center; gap:6px; }}
+    .nodeid-badge code {{ font-size:.6em; color:var(--muted, #555); }}
+    .worker-id {{ background:var(--raised, #ddd); color:var(--ink, inherit); border-radius:3px; padding:2px 5px; font-size:.85em; font-weight:bold; }}
+    .is-flaky, .header .test-tracking-link {{ padding:2px 6px; border-radius:3px; font-weight:bold; font-size:.85em; }}
+    .is-flaky {{ background:var(--flaky-bg, #f39c12); color:var(--flaky-fg, #342000); }}
+    .header a.test-tracking-link {{ background:var(--blue-bg, #3498db); color:var(--blue-fg, #09253c); text-decoration:none; margin-right:6px; }}
+    .report-summary {{ padding:1rem; border:1px solid; border-radius:5px; margin-bottom:1rem; }}
+    .report-summary.success {{ background:var(--pass-bg, #e6f4ea); border-color:var(--pass-accent, #2f7a33); }}
+    .report-summary.failure {{ background:var(--error-bg, #fdecea); border-color:var(--error-accent, #a83232); }}
     .hidden {{ display: none; }}
     </style>
 
     <script>
+      function toggleTheme(button) {{
+        const root = document.documentElement;
+        const dark = root.dataset.theme !== 'dark';
+        if (dark) root.dataset.theme = 'dark';
+        else delete root.dataset.theme;
+        button.setAttribute('aria-pressed', String(dark));
+      }}
+
       function toggleDetails(headerElem) {{
         headerElem.classList.toggle('expanded');
         const details = headerElem.nextElementSibling;
@@ -418,13 +473,13 @@ class JSONReporter:
           // Decode base64 content for copy
           const decodedContent = atob(base64Content);
           navigator.clipboard.writeText(decodedContent).then(() => {{
-            button.innerHTML = '<span style="color: #2f7a33;">✓</span>';
+            button.innerHTML = '<span style="color: var(--pass-fg, #2f7a33);">✓</span>';
             setTimeout(() => {{
               button.innerHTML = originalContent;
             }}, 1000);
           }}).catch(err => {{
             console.error("Copy failed:", err);
-            button.innerHTML = '<span style="color: #d32f2f;">✗</span>';
+            button.innerHTML = '<span style="color: var(--fail-fg, #d32f2f);">✗</span>';
             setTimeout(() => {{
               button.innerHTML = originalContent;
             }}, 1000);
@@ -447,11 +502,11 @@ class JSONReporter:
         try {{
           await navigator.clipboard.writeText(text);
           if (successLabel) button.textContent = successLabel;
-          else button.innerHTML = '<span style="color: #2f7a33;">✓</span>';
+          else button.innerHTML = '<span style="color: var(--pass-fg, #2f7a33);">✓</span>';
         }} catch (error) {{
           console.error("Copy failed:", error);
           if (failureLabel) button.textContent = failureLabel;
-          else button.innerHTML = '<span style="color: #d32f2f;">✗</span>';
+          else button.innerHTML = '<span style="color: var(--fail-fg, #d32f2f);">✗</span>';
         }} finally {{
           setTimeout(() => {{
             button.innerHTML = originalContent;
@@ -720,11 +775,14 @@ class JSONReporter:
     </script>
     </head>
     <body>
-    <div class="report-metadata" style="background: #f2f4f7;">
-    <h2 onclick="this.nextElementSibling.classList.toggle('hidden')" style="cursor: pointer; font-size: 12px; ">
+    <div class="report-metadata">
+    <div class="report-metadata-heading">
+    <h2 onclick="this.parentElement.nextElementSibling.classList.toggle('hidden')" style="cursor: pointer; font-size: 12px; ">
         Execution Metadata (click to toggle)
          {self.generate_copy_button(self.metadata, "metadata")}
     </h2>
+    <button id="theme-toggle" type="button" aria-pressed="false" onclick="toggleTheme(this)">Dark mode</button>
+    </div>
     <table class="hidden" style="margin-top:10px;">
         <tr><th>Title</th><td>{self.metadata.get("report_title", "")}</td></tr>
         <tr><th>Environment</th><td>{self.metadata.get("environment", "")}</td></tr>
@@ -759,8 +817,8 @@ class JSONReporter:
   width: 18px;
   height: 18px;
   margin-left: 6px;
-  background-color: #3498db;
-  color: white;
+  background-color: var(--blue-bg, #3498db);
+  color: var(--blue-fg, #09253c);
   border-radius: 50%;
   font-size: 12px;
   font-weight: bold;
@@ -770,9 +828,9 @@ class JSONReporter:
 
 <div id="untrackedInfoCard" style="
   display: none;
-  background: #f9f9f9;
-  color: #333;
-  border: 1px solid #ccc;
+  background: var(--panel, #f9f9f9);
+  color: var(--ink, #333);
+  border: 1px solid var(--edge, #ccc);
   border-radius: 6px;
   padding: 10px 14px;
   margin-top: 8px;
@@ -800,7 +858,7 @@ class JSONReporter:
   type="text"
   id="universal-search"
   placeholder="🔍 Search by test names, link IDs, or error logs..."
-  style="width: 100%; padding: 10px; margin-bottom: 20px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px;"
+  style="width: 100%; padding: 10px; margin-bottom: 20px; font-size: 16px; border-radius: 5px;"
 />
     </div>
 
@@ -917,7 +975,7 @@ class JSONReporter:
                     )
 
                     attempts_html += f"""
-                    <details style="margin-top:8px; border:1px solid #ddd; border-radius:4px; padding:6px;">
+                    <details>
                         <summary style="cursor:pointer;">
                             <strong>Attempt {i} {status_icon}</strong>
                         </summary>
@@ -961,11 +1019,7 @@ class JSONReporter:
                 if attempt_count > 1:
                     label = f"FLAKY ({attempt_count} attempts)"
 
-                flaky_badge = (
-                    f'<span class="is-flaky" '
-                    f'style="background:#f39c12;color:white;padding:2px 6px;'
-                    f'border-radius:3px;font-weight:bold;font-size:0.85em;">{label}</span>'
-                )
+                flaky_badge = f'<span class="is-flaky">{label}</span>'
             else:
                 # Invisible placeholder to preserve layout
                 flaky_badge = (
@@ -976,12 +1030,7 @@ class JSONReporter:
             links = test.get("links", [])
             if links:
                 for url in links:
-                    link_html += (
-                        f'<a href="{url}" target="_blank" '
-                        f'style="background:#3498db;color:white;padding:2px 6px;'
-                        f"border-radius:3px;font-weight:bold;font-size:0.85em;"
-                        f'text-decoration:none;margin-right:6px;"> Link </a>'
-                    )
+                    link_html += f'<a class="test-tracking-link" href="{url}" target="_blank"> Link </a>'
             else:
                 # Invisible placeholder to preserve layout
                 link_html = (
@@ -1017,8 +1066,8 @@ class JSONReporter:
       <span>— {test["status"].upper()}</span>
     </div>
     <div class="header-section meta">
-      <span class="nodeid-badge" style="display: flex; align-items: center; gap: 6px;">
-        <code style="font-size: 0.6em; color: #555;">{escape(test["nodeid"], quote=True)}</code>
+      <span class="nodeid-badge">
+        <code>{escape(test["nodeid"], quote=True)}</code>
           {self.generate_copy_button(test["nodeid"], "nodeid")}
           <button class="inline-copy-btn test-link-btn" onclick="event.stopPropagation(); copyTestLink('{test_anchor}', this)" title="Copy link to test">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1027,7 +1076,7 @@ class JSONReporter:
             </svg>
           </button>
       </span>
-      <span class="worker-id" style="background: #ddd; border-radius: 3px; padding: 2px 5px; font-size: 0.85em; font-weight: bold;">{test["worker"]}</span>{similar_badge}
+      <span class="worker-id">{test["worker"]}</span>{similar_badge}
     </div>
 
     <div class="header-section badges-and-timing">
@@ -1065,13 +1114,7 @@ class JSONReporter:
         slowest_test_duration = slowest_test.get("duration", 0) if slowest_test else 0
 
         summary_html = f"""
-            <div style="padding: 1rem; background: {
-            "#e6f4ea" if failed_tests == 0 and error_tests == 0 else "#fdecea"
-        }; 
-            border: 1px solid {
-            "#2f7a33" if failed_tests == 0 and error_tests == 0 else "#a83232"
-        }; 
-            border-radius: 5px; margin-bottom: 1rem;">
+            <div class="report-summary {"success" if failed_tests == 0 and error_tests == 0 else "failure"}">
               {
             "<strong>Bingo!</strong> All your tests passed!"
             if failed_tests == 0 and error_tests == 0
