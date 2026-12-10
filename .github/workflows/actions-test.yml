@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 supports Ubuntu 24.04, but not Ubuntu 26.04.
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -35,7 +36,6 @@ jobs:
 
       - name: 📦 Install dependencies with Poetry and install playwright
         run: |
-          poetry lock
           poetry install --with dev
           poetry run playwright install --with-deps
       
