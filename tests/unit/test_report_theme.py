@@ -173,15 +173,15 @@ def test_dark_palette_reaches_statuses_diagnostics_and_similar_errors(
     )
 
 
-@pytest.mark.parametrize("dark", [False, True], ids=["desktop-light", "mobile-dark"])
-def test_report_header_and_footer_links(theme_page, theme_report, dark):
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+@pytest.mark.parametrize("mobile", [False, True], ids=["desktop", "mobile"])
+def test_report_header_and_footer_links(theme_page, theme_report, dark, mobile):
     page = theme_page
     marketplace = (
         "https://marketplace.visualstudio.com/items"
         "?itemName=reporterplus.pytest-html-plus-vscode"
     )
     repository = "https://github.com/reporterplus/pytest-html-plus"
-    organization = "https://github.com/reporterplus"
     external_requests = []
     page.context.on(
         "request",
@@ -191,30 +191,31 @@ def test_report_header_and_footer_links(theme_page, theme_report, dark):
             else None
         ),
     )
-    for destination in (marketplace, repository, organization):
+    for destination in (marketplace, repository):
         page.context.route(destination, lambda route: route.fulfill(body="Destination"))
-    if dark:
+    if mobile:
         page.set_viewport_size({"width": 360, "height": 800})
 
     page.goto(theme_report.as_uri())
     toggle = page.get_by_role("button", name="Dark mode")
     if dark:
         toggle.click()
-        page.get_by_role("heading", name="Execution Metadata").click()
+    expect(toggle).to_have_attribute("aria-pressed", str(dark).lower())
+    heading = page.get_by_role("heading", name="Execution Metadata")
+    table = page.locator(".report-metadata table")
+    expect(table).to_be_hidden()
+    heading.click()
+    expect(table).to_be_visible()
 
     link = page.get_by_role("link", name="Open the free VS Code extension in a new tab")
-    repository_link = page.get_by_role(
-        "link", name="Open the pytest-html-plus repository on GitHub in a new tab"
-    )
+    expect(page.locator(".report-metadata-actions a")).to_have_count(1)
+    expect(link).to_be_in_viewport(ratio=1)
+    expect(toggle).to_be_in_viewport(ratio=1)
     footer = page.get_by_role("contentinfo")
     footer_link = footer.get_by_role("link", name="reporterplus")
-    table = page.locator(".report-metadata table")
     expect(footer).to_have_text("Built by reporterplus")
     expect(footer).to_have_css("text-align", "center")
-    expect(repository_link).to_have_attribute(
-        "title", "Support us with a star on GitHub"
-    )
-    expect(repository_link.locator("svg")).to_have_css("width", "18px")
+    expect(footer_link).to_have_attribute("rel", "noopener noreferrer")
     expect(link).to_have_attribute(
         "title", "Debug faster with the free VS Code extension"
     )
@@ -226,32 +227,24 @@ def test_report_header_and_footer_links(theme_page, theme_report, dark):
     expect(link).to_be_focused()
     expect(link).to_have_css("outline-style", "solid")
 
-    page.keyboard.press("Tab")
-    expect(repository_link).to_be_focused()
-    expect(repository_link).to_have_css("outline-style", "solid")
-    assert repository_link.bounding_box()["y"] == link.bounding_box()["y"]
+    with page.context.expect_page() as editor_tab:
+        link.click()
+    editor = editor_tab.value
+    expect(editor.locator("body")).to_have_text("Destination")
+    assert editor.url == marketplace
+    editor.close()
+    expect(table).to_be_visible()
 
-    for outbound_link, destination in (
-        (link, marketplace),
-        (repository_link, repository),
-        (footer_link, organization),
-    ):
-        with page.context.expect_page() as new_page:
-            if dark:
-                outbound_link.click()
-            else:
-                outbound_link.press("Enter")
-        popup = new_page.value
-        expect(popup.locator("body")).to_have_text("Destination")
-        assert popup.url == destination
-        assert popup.evaluate("window.opener") is None
-        popup.close()
-
-    assert external_requests == [marketplace, repository, organization]
-    if dark:
-        expect(table).to_be_visible()
-    else:
-        expect(table).to_be_hidden()
+    footer_link.focus()
+    expect(footer_link).to_be_focused()
+    with page.context.expect_page() as repository_tab:
+        footer_link.press("Enter")
+    repo = repository_tab.value
+    expect(repo.locator("body")).to_have_text("Destination")
+    assert repo.url == repository
+    assert repo.evaluate("window.opener") is None
+    repo.close()
+    assert external_requests == [marketplace, repository]
 
     page.locator("#universal-search").fill("no_test_matches_this")
     expect(page.locator(".test:visible")).to_have_count(0)

@@ -797,14 +797,6 @@ class JSONReporter:
         <path d="M1.5 6h15M7 8.5l-2 2 2 2m4-4 2 2-2 2"/>
       </svg>
     </a>
-    <a href="https://github.com/reporterplus/pytest-html-plus" target="_blank" rel="noopener noreferrer"
-       title="Support us with a star on GitHub" aria-label="Open the pytest-html-plus repository on GitHub in a new tab">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
-           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 6v6m0 0v-1a3 3 0 0 1 3-3h1a3 3 0 0 0 3-3"/>
-        <circle cx="6" cy="4" r="2"/><circle cx="6" cy="14" r="2"/><circle cx="13" cy="3" r="2"/>
-      </svg>
-    </a>
     </div>
     </div>
     <table class="hidden" style="margin-top:10px;">
@@ -1166,7 +1158,7 @@ class JSONReporter:
         html += """
     </div></div>
     <footer class="report-footer">
-      Built by <a href="https://github.com/reporterplus" target="_blank" rel="noopener noreferrer">reporterplus</a>
+      Built by <a href="https://github.com/reporterplus/pytest-html-plus" target="_blank" rel="noopener noreferrer">reporterplus</a>
     </footer>
     </body></html>
     """
