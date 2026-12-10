@@ -4,15 +4,11 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 import webbrowser
 from pathlib import Path
 
 import pytest
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
-    import tomli as tomllib
 
 from pytest_html_plus.compute_report_metadata import write_plus_metadata_if_main_worker
 from pytest_html_plus.extract_link import extract_links_from_item
@@ -146,7 +142,7 @@ def _build_profile_args(profile_name, start_path=None):
                 profile_args.append(option["flag"])
             continue
 
-        if not isinstance(value, (str, int, float)):
+        if not isinstance(value, str | int | float):
             raise pytest.UsageError(
                 f"Profile '{profile_name}' option '{raw_key}' "
                 "must be a string-like value"
