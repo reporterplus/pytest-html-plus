@@ -8,7 +8,7 @@ What gets captured:
 
 - **Standard Output (`print()` statements):** Console logs from your test functions or libraries are displayed clearly.
 - **Logging Output (`logging` module):** All logs from any configured logger are preserved and shown in the test detail view.
-- **Screenshots:** If you're using tools like Selenium or Playwright and attach screenshots to the test's `request.node`, they will be displayed directly in the test report.
+- **Screenshots:** Failure screenshots from Playwright, Selenium, Appium, and other compatible fixtures appear directly in the test report.
 
 .. tip::
    There's no additional setup required. If your test emits output or attaches media, it’ll be available in the report automatically.

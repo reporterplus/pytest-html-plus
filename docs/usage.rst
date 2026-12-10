@@ -24,6 +24,13 @@ This will:
 - Generate a combined JSON test report called final_report.json
 - Create a visual HTML report inside the `report_output/` folder
 
+Dark Mode
+---------
+
+Click **Dark mode** in the Execution Metadata header to switch between light
+and dark themes. The report opens in light mode and resets to light mode when
+reloaded.
+
 Output Capture Policy
 ---------------------
 

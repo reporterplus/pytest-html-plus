@@ -361,8 +361,9 @@ each artifact a unique name so they don’t overwrite each other.
 12. Screenshot capture on failure (browser/UI tests)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-For projects using Playwright or Selenium, screenshots of failed tests
-are captured automatically and included in the HTML report.
+Automatically capture screenshots on test failure with Playwright, Selenium,
+Appium, and other compatible drivers. Captured screenshots are included in the
+HTML report.
 
 .. code:: yaml
 
