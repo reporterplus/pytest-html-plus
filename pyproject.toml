@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "pytest-html-plus"
-version = "1.4.0"
+version = "1.5.0"
 description = "Self contained pytest HTML reports with automatic screenshots, similar-error detection, shareable test links, and xdist support. No reporting server or complex setup."
 readme = "README.md"
 authors = ["reporterplus"]
