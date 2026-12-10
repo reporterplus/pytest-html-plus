@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 
 from pytest_html_plus.compute_filter_counts import compute_filter_count
@@ -49,6 +49,7 @@ class JSONReporter:
         screenshots_dir="screenshots",
         output_dir="report_output",
     ):
+        self.similar_error_groups = {}
         self.filters = None
         self.parsed_data = None
         self.report_path = report_path
@@ -61,6 +62,7 @@ class JSONReporter:
         with open(self.report_path) as f:
             data = json.load(f)
         if isinstance(data, dict) and "results" in data:
+            self.similar_error_groups = data.get("similar_error_groups", {})
             self.results = data["results"]
             self.filters = data.get("filters", {})
         elif isinstance(data, list):
@@ -111,9 +113,7 @@ class JSONReporter:
                 "line": lineno,
                 "stdout": stdout,
                 "stderr": stderr,
-                "timestamp": datetime.now(timezone.utc)
-                .isoformat()
-                .replace("+00:00", "Z"),
+                "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
                 "screenshot": screenshot,
                 "logs": logs or [],
                 "worker": worker,
@@ -130,9 +130,7 @@ class JSONReporter:
                     "trace": trace,
                     "error": error,
                     "duration": duration,
-                    "timestamp": datetime.now(timezone.utc)
-                    .isoformat()
-                    .replace("+00:00", "Z"),
+                    "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
                 }
             )
         # Append attempt (only for call phase)
@@ -246,45 +244,85 @@ class JSONReporter:
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
+      :root {{ color-scheme: light; }}
+      :root[data-theme="dark"] {{
+        color-scheme: dark;
+        --page: #1d1a17;
+        --surface: #26221e;
+        --panel: #2d2925;
+        --raised: #39332d;
+        --ink: #f2ebe2;
+        --muted: #d4c9bd;
+        --edge: #8e8072;
+        --focus: #9ccaff;
+        --link: #9ccaff;
+        --visited: #d6bbff;
+        --pass-bg: #20372a;
+        --pass-fg: #a9e6bc;
+        --pass-accent: #6bc487;
+        --fail-bg: #40262b;
+        --fail-fg: #ffc1c3;
+        --fail-accent: #eb8c94;
+        --skip-bg: #3b311d;
+        --skip-fg: #f6d68e;
+        --error-bg: #482820;
+        --error-fg: #ffc6b0;
+        --error-accent: #ed9b81;
+        --blue-bg: #214d70;
+        --blue-fg: #e4f3ff;
+        --flaky-bg: #694719;
+        --flaky-fg: #ffdfa1;
+      }}
+      [data-theme="dark"] a:link {{ color: var(--link); }}
+      [data-theme="dark"] a:visited {{ color: var(--visited); }}
+      .report-metadata-heading {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }}
+      .report-metadata-actions {{ display: flex; align-items: center; gap: 4px; }}
+      .report-metadata-actions a:any-link {{ display: grid; place-items: center; width: 28px; height: 28px;
+        border-radius: 4px; color: var(--link, #0065a9); }}
+      #theme-toggle {{ font: inherit; font-size: .8rem; cursor: pointer; min-height: 28px; padding: 2px 8px;
+        border: 1px solid var(--edge, #888); border-radius: 4px; background: var(--panel, #fff); color: var(--ink, #333); }}
+      #theme-toggle[aria-pressed="true"] {{ background: var(--raised); }}
+      #theme-toggle:focus-visible, .report-metadata-actions a:focus-visible, .report-footer a:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
     
       body {{
   font-family: Arial, sans-serif;
   padding: 1rem;
-  background: #FAF7F2;  
+  background: var(--page, #FAF7F2);
+  color: var(--ink, #000);
 }}
       .test {{
-   border: 1px solid #D9C3A5; 
+   border: 1px solid var(--edge, #D9C3A5);
   margin-bottom: 0.5rem;
   border-radius: 5px;
-  background: #FDFBF7;     
+  background: var(--surface, #FDFBF7);
 }}
       .header {{ padding: 0.5rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }}
       .header.passed {{
-  background: #E1F3E8; 
-  color: #1E6B3A;   
-  border-left: 4px solid #2E7D32;
+  background: var(--pass-bg, #E1F3E8);
+  color: var(--pass-fg, #1E6B3A);
+  border-left: 4px solid var(--pass-accent, #2E7D32);
 }}
       .header.failed {{
-  background: #FBE4E4;   
-  color: #8B1E1E;      
-  border-left: 4px solid #C62828;
+  background: var(--fail-bg, #FBE4E4);
+  color: var(--fail-fg, #8B1E1E);
+  border-left: 4px solid var(--fail-accent, #C62828);
 }}
       .header.skipped {{
-  background: #fff8e1;
-  color: #b36b00;
+  background: var(--skip-bg, #fff8e1);
+  color: var(--skip-fg, #925800);
 }}
       .header.error {{
-  background: #fdecea;
-  color: #b71c1c;
+  background: var(--error-bg, #fdecea);
+  color: var(--error-fg, #b71c1c);
 }}
-      .details {{ padding: 0.5rem 1rem; display: none; border-top: 1px solid #ddd; }}
+      .details {{ padding: 0.5rem 1rem; display: none; border-top: 1px solid var(--edge, #ddd); }}
       .toggle::before {{ content: "▶"; display: inline-block; margin-right: 0.5rem; transition: transform 0.3s ease; }}
       .header.expanded .toggle::before {{ transform: rotate(90deg); }}
       .checkbox-container {{ margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }}
       .details-content {{ display: flex; gap: 1rem; align-items: flex-start; }}
       .details-text {{ flex: 1; min-width: 0; }}
       .details-screenshot {{ flex-shrink: 0; margin: 1rem; box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1); }}
-      .details-screenshot img {{width: 300px; height: 200px; object-fit: contain; border: 1px solid #ccc; border-radius: 3px; background: #f8f8f8; cursor: pointer; transition: transform 0.2s ease; }}
+      .details-screenshot img {{width: 300px; height: 200px; object-fit: contain; border: 1px solid var(--edge, #ccc); border-radius: 3px; background: var(--panel, #f8f8f8); cursor: pointer; transition: transform 0.2s ease; }}
       .details-screenshot img:hover {{  transform: scale(1.05); }}
       
       /* Handle content wrapping */
@@ -334,10 +372,10 @@ class JSONReporter:
         .checkbox-container {{ flex-direction: column; gap: 0.5rem; }}
         .checkbox-container label {{ margin-left: 0 !important; }}
       }}
-      .details-screenshot img.fullscreen {{ position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); width: auto; height: auto; max-width: 90vw; max-height: 90vh; z-index: 1000; background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
+      .details-screenshot img.fullscreen {{ position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); width: auto; height: auto; max-width: 90vw; max-height: 90vh; z-index: 1000; background: var(--panel, white); box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
       .fullscreen-overlay {{ position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 999; display: none; }}  
       .search-container {{ margin-bottom: 1rem; }}
-      .search-container input {{ box-sizing: border-box; }}
+      .search-container input {{ box-sizing: border-box; border: 1px solid var(--edge, #ccc); }}
       .header-section {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
       .test-info {{ flex: 1; min-width: 200px; word-break: break-word; white-space: normal; }}
       .meta {{ justify-content: flex-start; flex: 1; word-break: break-word; white-space: normal; }}
@@ -349,25 +387,25 @@ class JSONReporter:
       .header a {{ word-break: break-all; overflow-wrap: break-word; max-width: 150px; display: inline-block; }}
       .nodeid-badge code {{ word-break: break-all; overflow-wrap: break-word; max-width: 300px; }}
       
-      .inline-copy-btn {{ cursor: pointer; background: none; border: 1px solid #ddd; border-radius: 3px; padding: 2px 4px; font-size: 0.8em; margin-left: 8px; color: #666; transition: all 0.2s ease; line-height: 1; }} 
-      .inline-copy-btn:hover {{ border-color: #999; background: #f5f5f5; color: #333; }}
+      .inline-copy-btn {{ cursor: pointer; background: none; border: 1px solid var(--edge, #ddd); border-radius: 3px; padding: 2px 4px; font-size: 0.8em; margin-left: 8px; color: var(--muted, #666); transition: all 0.2s ease; line-height: 1; }}
+      .inline-copy-btn:hover {{ border-color: var(--muted, #999); background: var(--raised, #f5f5f5); color: var(--ink, #333); }}
       .test:target, .test.deep-link-target {{
-        outline: 2px solid rgba(160, 130, 90, 0.4);
+        outline: 2px solid var(--focus, rgba(160, 130, 90, 0.4));
         outline-offset: 1px;
         box-shadow: 0 2px 8px rgba(80, 65, 45, 0.1);
       }}
-      .test:focus-visible {{ outline: 2px solid #2563eb; outline-offset: 2px; }}
+      .test:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
       .test {{ scroll-margin-top: 1rem; }}
-      .error-content pre {{ background: #fef2f2; border-left: 4px solid #dc2626; padding: 12px; border-radius: 4px; color: #7f1d1d; margin: 8px 0; }}
-      .trace-content pre {{ background: #fef7ed; border-left: 4px solid #ea580c; padding: 12px; border-radius: 4px; color: #9a3412; margin: 8px 0; }}
-      .details-text div pre {{ background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 4px; margin: 8px 0; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.85em; line-height: 1.4; }}
-      .details-text div strong {{ display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; color: #374151; }}
+      .details-text div pre {{ background: var(--panel, #f8fafc); border: 1px solid var(--edge, #e2e8f0); padding: 12px; border-radius: 4px; margin: 8px 0; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.85em; line-height: 1.4; }}
+      .details-text .error-content pre {{ background: var(--fail-bg, #f8fafc); border-left-color: var(--fail-accent, #e2e8f0); color: var(--fail-fg, #7f1d1d); }}
+      .details-text .trace-content pre {{ background: var(--error-bg, #f8fafc); border-left-color: var(--error-accent, #e2e8f0); color: var(--error-fg, #9a3412); }}
+      .details-text div strong {{ display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; color: var(--ink, #374151); }}
       .trace-content strong, .error-content strong {{ margin-bottom: 12px; }}
       .report-metadata {{
         margin-bottom: 5px;
         font-family: sans-serif;
-        background: #f9f9f9;
-        border: 1px solid #ddd;
+        background: var(--panel, #f2f4f7);
+        border: 1px solid var(--edge, #ddd);
         border-radius: 3px;
         padding: 5px;
     }}
@@ -384,7 +422,7 @@ class JSONReporter:
     }}
     
     .muted-hint code {{
-  background: #f1f5f9;
+  background: var(--raised, #f1f5f9);
   padding: 2px 4px;
   border-radius: 4px;
   font-size: 0.9em;
@@ -393,17 +431,37 @@ class JSONReporter:
     .report-metadata th, .report-metadata td {{
         text-align: left;
         padding: 8px;
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid var(--edge, #ddd);
     }}
 
     .report-metadata th {{
-        background-color: #eee;
+        background-color: var(--raised, #eee);
         width: 200px;
     }}
+    .details-text details {{ margin-top:8px; border:1px solid var(--edge, #ddd); border-radius:4px; padding:6px; }}
+    .nodeid-badge {{ display:flex; align-items:center; gap:6px; }}
+    .nodeid-badge code {{ font-size:.6em; color:var(--muted, #555); }}
+    .worker-id {{ background:var(--raised, #ddd); color:var(--ink, inherit); border-radius:3px; padding:2px 5px; font-size:.85em; font-weight:bold; }}
+    .is-flaky, .header .test-tracking-link {{ padding:2px 6px; border-radius:3px; font-weight:bold; font-size:.85em; }}
+    .is-flaky {{ background:var(--flaky-bg, #f39c12); color:var(--flaky-fg, #342000); }}
+    .header a.test-tracking-link {{ background:var(--blue-bg, #3498db); color:var(--blue-fg, #09253c); text-decoration:none; margin-right:6px; }}
+    .report-summary {{ padding:1rem; border:1px solid; border-radius:5px; margin-bottom:1rem; }}
+    .report-summary.success {{ background:var(--pass-bg, #e6f4ea); border-color:var(--pass-accent, #2f7a33); }}
+    .report-summary.failure {{ background:var(--error-bg, #fdecea); border-color:var(--error-accent, #a83232); }}
+    .report-footer {{ margin-top: .75rem; text-align: center; font-size: .8rem; color: var(--muted, #555); }}
+    .report-footer a:any-link {{ color: inherit; }}
     .hidden {{ display: none; }}
     </style>
 
     <script>
+      function toggleTheme(button) {{
+        const root = document.documentElement;
+        const dark = root.dataset.theme !== 'dark';
+        if (dark) root.dataset.theme = 'dark';
+        else delete root.dataset.theme;
+        button.setAttribute('aria-pressed', String(dark));
+      }}
+
       function toggleDetails(headerElem) {{
         headerElem.classList.toggle('expanded');
         const details = headerElem.nextElementSibling;
@@ -416,13 +474,13 @@ class JSONReporter:
           // Decode base64 content for copy
           const decodedContent = atob(base64Content);
           navigator.clipboard.writeText(decodedContent).then(() => {{
-            button.innerHTML = '<span style="color: #2f7a33;">✓</span>';
+            button.innerHTML = '<span style="color: var(--pass-fg, #2f7a33);">✓</span>';
             setTimeout(() => {{
               button.innerHTML = originalContent;
             }}, 1000);
           }}).catch(err => {{
             console.error("Copy failed:", err);
-            button.innerHTML = '<span style="color: #d32f2f;">✗</span>';
+            button.innerHTML = '<span style="color: var(--fail-fg, #d32f2f);">✗</span>';
             setTimeout(() => {{
               button.innerHTML = originalContent;
             }}, 1000);
@@ -432,19 +490,35 @@ class JSONReporter:
         }}
       }}
 
+      function testLinkUrl(anchorId) {{
+        const url = new URL(window.location.href);
+        url.hash = anchorId;
+        return url.href;
+      }}
+
+      async function copyTextToClipboard(text, button, successLabel = null, failureLabel = null) {{
+        if (button.dataset.copyPending) return;
+        button.dataset.copyPending = 'true';
+        const originalContent = button.innerHTML;
+        try {{
+          await navigator.clipboard.writeText(text);
+          if (successLabel) button.textContent = successLabel;
+          else button.innerHTML = '<span style="color: var(--pass-fg, #2f7a33);">✓</span>';
+        }} catch (error) {{
+          console.error("Copy failed:", error);
+          if (failureLabel) button.textContent = failureLabel;
+          else button.innerHTML = '<span style="color: var(--fail-fg, #d32f2f);">✗</span>';
+        }} finally {{
+          setTimeout(() => {{
+            button.innerHTML = originalContent;
+            delete button.dataset.copyPending;
+          }}, 1000);
+        }}
+      }}
+
       function copyTestLink(anchorId, button) {{
         try {{
-          const url = new URL(window.location.href);
-          url.hash = anchorId;
-          const originalContent = button.innerHTML;
-          navigator.clipboard.writeText(url.href).then(() => {{
-            button.innerHTML = '<span style="color: #2f7a33;">✓</span>';
-            setTimeout(() => {{ button.innerHTML = originalContent; }}, 1000);
-          }}).catch(err => {{
-            console.error("Copy link failed:", err);
-            button.innerHTML = '<span style="color: #d32f2f;">✗</span>';
-            setTimeout(() => {{ button.innerHTML = originalContent; }}, 1000);
-          }});
+          copyTextToClipboard(testLinkUrl(anchorId), button);
         }} catch (error) {{
           console.error("Copy link error:", error);
         }}
@@ -453,7 +527,7 @@ class JSONReporter:
       function clearFiltersForDeepLink() {{
         const filterIds = [
           'failedOnlyCheckbox', 'errorOnlyCheckbox', 'skippedOnlyCheckbox',
-          'longestOnlyCheckbox', 'untrackedOnlyCheckbox', 'flakyOnlyCheckbox'
+          'untrackedOnlyCheckbox', 'flakyOnlyCheckbox'
         ];
         filterIds.forEach(id => {{
           const checkbox = document.getElementById(id);
@@ -519,50 +593,14 @@ class JSONReporter:
       }}
 
 
-      function toggleFilter(longestCheckbox) {{
-        const failedCheckbox = document.getElementById('failedOnlyCheckbox');
-        const skippedCheckbox = document.getElementById('skippedOnlyCheckbox');
-        const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
-        const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
-        const testsContainer = document.getElementById('tests-container');
-        const testElements = Array.from(testsContainer.querySelectorAll('.test'));
-        const errorCheckbox = document.getElementById('errorOnlyCheckbox');
-
-        if (longestCheckbox.checked) {{
-          failedCheckbox.checked = false;
-          skippedCheckbox.checked = false;
-          untrackedCheckbox.checked = false;
-          flakyCheckbox.checked = false;
-          errorCheckbox.checked = false;
-          // Re-enable all tests before sorting
-          testElements.forEach(el => el.style.display = 'block');
-
-          // Sort and reorder
-          testElements.sort((a, b) => {{
-            const aDuration = parseFloat(
-        a.querySelector('.timestamp').textContent.replace(/[^\\d.]/g, '')
-        ) || 0;
-            const bDuration = parseFloat(b.querySelector('.timestamp').textContent.replace(/[^\\d.]/g, '')) || 0;
-            return bDuration - aDuration;
-          }});
-
-          testElements.forEach(el => testsContainer.appendChild(el));
-        }}
-
-        // Reapply marker filter (should now handle failed/skipped too)
-        filterByMarkers();
-      }}
-
       function toggleUntrackedOnly(checkbox) {{
         const testCards = document.querySelectorAll('.test-card');
-        const longestCheckbox = document.getElementById('longestOnlyCheckbox');
         const skippedCheckbox = document.getElementById('skippedOnlyCheckbox');
         const failedCheckbox = document.getElementById('failedOnlyCheckbox');
         const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
         const errorCheckbox = document.getElementById('errorOnlyCheckbox');
 
         if (checkbox.checked) {{
-          longestCheckbox.checked = false;
           skippedCheckbox.checked = false;
           failedCheckbox.checked = false;
           errorCheckbox.checked = false;
@@ -584,14 +622,12 @@ class JSONReporter:
       }}
 
       function toggleFlakyOnly(checkbox) {{
-          const longestCheckbox = document.getElementById('longestOnlyCheckbox');
           const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
           const skippedCheckbox = document.getElementById('skippedOnlyCheckbox');
           const failedCheckbox = document.getElementById('failedOnlyCheckbox');
           const errorCheckbox = document.getElementById('errorOnlyCheckbox');
         const testElements = document.querySelectorAll('.test');
         if (checkbox.checked) {{
-          longestCheckbox.checked = false;
           skippedCheckbox.checked = false;
           failedCheckbox.checked = false;
           errorCheckbox.checked = false;
@@ -608,14 +644,12 @@ class JSONReporter:
       }}
 
       function toggleFailedOnly(failedCheckbox) {{
-        const longestCheckbox = document.getElementById('longestOnlyCheckbox');
         const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
         const skippedCheckbox = document.getElementById('skippedOnlyCheckbox');
         const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
         const errorCheckbox = document.getElementById('errorOnlyCheckbox');
         const testElements = document.querySelectorAll('.test');
         if (failedCheckbox.checked) {{
-          longestCheckbox.checked = false;
           untrackedCheckbox.checked = false;
           skippedCheckbox.checked = false;
           flakyCheckbox.checked = false;
@@ -632,7 +666,6 @@ class JSONReporter:
       }}
 
       function toggleSkippedOnly(skippedCheckbox) {{
-        const longestCheckbox = document.getElementById('longestOnlyCheckbox');
         const failedCheckbox = document.getElementById('failedOnlyCheckbox');
         const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
         const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
@@ -640,7 +673,6 @@ class JSONReporter:
         const testElements = document.querySelectorAll('.test');
 
         if (skippedCheckbox.checked) {{
-          longestCheckbox.checked = false;
           failedCheckbox.checked = false;
           untrackedCheckbox.checked = false;
           flakyCheckbox.checked = false;
@@ -658,7 +690,6 @@ class JSONReporter:
       }}
 
       function toggleErrorOnly(errorCheckbox) {{
-        const longestCheckbox = document.getElementById('longestOnlyCheckbox');
         const failedCheckbox = document.getElementById('failedOnlyCheckbox');
         const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
         const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
@@ -666,7 +697,6 @@ class JSONReporter:
         const testElements = document.querySelectorAll('.test');
 
         if (errorCheckbox.checked) {{
-          longestCheckbox.checked = false;
           failedCheckbox.checked = false;
           untrackedCheckbox.checked = false;
           flakyCheckbox.checked = false;
@@ -727,7 +757,6 @@ class JSONReporter:
 
       window.onload = function() {{
         const failedCheckbox = document.getElementById('failedOnlyCheckbox');
-        const longestCheckbox = document.getElementById('longestOnlyCheckbox');
         const skippedCheckbox = document.getElementById('skippedOnlyCheckbox');
         const untrackedCheckbox = document.getElementById('untrackedOnlyCheckbox');
         const flakyCheckbox = document.getElementById('flakyOnlyCheckbox');
@@ -736,7 +765,6 @@ class JSONReporter:
         toggleFailedOnly(failedCheckbox);
         failedCheckbox.addEventListener('change', () => toggleFailedOnly(failedCheckbox));
         errorCheckbox.addEventListener('change', () => toggleErrorOnly(errorCheckbox));
-        longestCheckbox.addEventListener('change', () => toggleFilter(longestCheckbox));
         skippedCheckbox.addEventListener('change', () => toggleSkippedOnly(skippedCheckbox));
         untrackedCheckbox.addEventListener('change', () => toggleUntrackedOnly(untrackedCheckbox));
         flakyCheckbox.addEventListener('change', () => toggleFlakyOnly(flakyCheckbox));
@@ -748,11 +776,25 @@ class JSONReporter:
     </script>
     </head>
     <body>
-    <div class="report-metadata" style="background: #f2f4f7;">
-    <h2 onclick="this.nextElementSibling.classList.toggle('hidden')" style="cursor: pointer; font-size: 12px; ">
+    <div class="report-metadata">
+    <div class="report-metadata-heading">
+    <h2 onclick="this.parentElement.nextElementSibling.classList.toggle('hidden')" style="cursor: pointer; font-size: 12px; ">
         Execution Metadata (click to toggle)
          {self.generate_copy_button(self.metadata, "metadata")}
     </h2>
+    <div class="report-metadata-actions">
+    <button id="theme-toggle" type="button" aria-pressed="false" onclick="toggleTheme(this)">Dark mode</button>
+    <a href="https://marketplace.visualstudio.com/items?itemName=reporterplus.pytest-html-plus-vscode"
+       target="_blank" rel="noopener noreferrer" title="Debug faster with the free VS Code extension"
+       aria-label="Open the free VS Code extension in a new tab">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="1.5" y="2.5" width="15" height="13" rx="2"/>
+        <path d="M1.5 6h15M7 8.5l-2 2 2 2m4-4 2 2-2 2"/>
+      </svg>
+    </a>
+    </div>
+    </div>
     <table class="hidden" style="margin-top:10px;">
         <tr><th>Title</th><td>{self.metadata.get("report_title", "")}</td></tr>
         <tr><th>Environment</th><td>{self.metadata.get("environment", "")}</td></tr>
@@ -766,23 +808,19 @@ class JSONReporter:
     <div class="checkbox-container">
       <label>
         <input type="checkbox" id="failedOnlyCheckbox" />
-        Show only failed tests (<span>{self.filters.get("failed", 0)}</span>)
+        Failed only (<span>{self.filters.get("failed", 0)}</span>)
       </label>
       <label>
         <input type="checkbox" id="errorOnlyCheckbox" />
-        Show only error tests (<span>{self.filters.get("error", 0)}</span>)
+        Errors only (<span>{self.filters.get("error", 0)}</span>)
       </label>
       <label>
         <input type="checkbox" id="skippedOnlyCheckbox" />
-        Show only skipped tests (<span>{self.filters.get("skipped", 0)}</span>)
-      </label>
-      <label style="margin-left: 1rem;">
-        <input type="checkbox" id="longestOnlyCheckbox" />
-        Sort by longest running tests
+        Skipped only (<span>{self.filters.get("skipped", 0)}</span>)
       </label>
       <label style="margin-left: 1rem;">
         <input type="checkbox" id="untrackedOnlyCheckbox" />
-        Show untracked (<span>{self.filters.get("untracked", 0)}</span>)
+        Without links (<span>{self.filters.get("untracked", 0)}</span>)
       </label>
       <span onclick="toggleUntrackedInfo()" style="
   display: inline-flex;
@@ -791,20 +829,20 @@ class JSONReporter:
   width: 18px;
   height: 18px;
   margin-left: 6px;
-  background-color: #3498db;
-  color: white;
+  background-color: var(--blue-bg, #3498db);
+  color: var(--blue-fg, #09253c);
   border-radius: 50%;
   font-size: 12px;
   font-weight: bold;
   cursor: pointer;
   user-select: none;
-" title="What is untracked?">i</span>
+" title="What does without links mean?">i</span>
 
 <div id="untrackedInfoCard" style="
   display: none;
-  background: #f9f9f9;
-  color: #333;
-  border: 1px solid #ccc;
+  background: var(--panel, #f9f9f9);
+  color: var(--ink, #333);
+  border: 1px solid var(--edge, #ccc);
   border-radius: 6px;
   padding: 10px 14px;
   margin-top: 8px;
@@ -812,7 +850,7 @@ class JSONReporter:
   font-size: 0.85em;
   box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 ">
-  <strong>Untracked Tests:</strong><br>
+  <strong>Tests without links:</strong><br>
   These tests do not have any associated tracking markers like:
   <ul style="margin: 6px 0 0 16px; padding: 0;">
     <li><code>pytest.mark.link("https://...")</code></li>
@@ -824,7 +862,7 @@ class JSONReporter:
 </div>
 <label style="margin-left: 1rem;">
   <input type="checkbox" id="flakyOnlyCheckbox">
-  Show flaky tests only (<span>{self.filters.get("flaky", 0)}</span>)
+  Flaky only (<span>{self.filters.get("flaky", 0)}</span>)
 </label>
     </div>
     <div class="search-container">
@@ -832,7 +870,7 @@ class JSONReporter:
   type="text"
   id="universal-search"
   placeholder="🔍 Search by test names, link IDs, or error logs..."
-  style="width: 100%; padding: 10px; margin-bottom: 20px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px;"
+  style="width: 100%; padding: 10px; margin-bottom: 20px; font-size: 16px; border-radius: 5px;"
 />
     </div>
 
@@ -949,7 +987,7 @@ class JSONReporter:
                     )
 
                     attempts_html += f"""
-                    <details style="margin-top:8px; border:1px solid #ddd; border-radius:4px; padding:6px;">
+                    <details>
                         <summary style="cursor:pointer;">
                             <strong>Attempt {i} {status_icon}</strong>
                         </summary>
@@ -993,11 +1031,7 @@ class JSONReporter:
                 if attempt_count > 1:
                     label = f"FLAKY ({attempt_count} attempts)"
 
-                flaky_badge = (
-                    f'<span class="is-flaky" '
-                    f'style="background:#f39c12;color:white;padding:2px 6px;'
-                    f'border-radius:3px;font-weight:bold;font-size:0.85em;">{label}</span>'
-                )
+                flaky_badge = f'<span class="is-flaky">{label}</span>'
             else:
                 # Invisible placeholder to preserve layout
                 flaky_badge = (
@@ -1008,18 +1042,31 @@ class JSONReporter:
             links = test.get("links", [])
             if links:
                 for url in links:
-                    link_html += (
-                        f'<a href="{url}" target="_blank" '
-                        f'style="background:#3498db;color:white;padding:2px 6px;'
-                        f"border-radius:3px;font-weight:bold;font-size:0.85em;"
-                        f'text-decoration:none;margin-right:6px;"> Link </a>'
-                    )
+                    link_html += f'<a class="test-tracking-link" href="{url}" target="_blank"> Link </a>'
             else:
                 # Invisible placeholder to preserve layout
                 link_html = (
                     '<span style="display:inline-block; min-width:45px;"></span>'
                 )
 
+            similar_badge = ""
+            group_id = test.get("similar_error_group")
+            group = self.similar_error_groups.get(group_id)
+            if group and len(group["nodeids"]) > 1:
+                similar_count = len(group["nodeids"]) - 1
+                similar_badge = (
+                    f'<button class="similar-errors-badge" data-group="{escape(group_id, quote=True)}" '
+                    f'aria-haspopup="dialog" aria-expanded="false" '
+                    f'title="{similar_count} tests with similar failure messages" '
+                    f'aria-label="Show {similar_count} tests with similar failure messages" '
+                    f'aria-controls="similar-errors-popover">'
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" '
+                    'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+                    'stroke-linejoin="round" aria-hidden="true" focusable="false">'
+                    '<path d="m12 3 10 5-10 5L2 8Z"></path>'
+                    '<path d="m2 12 10 5 10-5"></path></svg>'
+                    f"<span>{similar_count}</span></button>"
+                )
             escaped_test_name = escape(test["test"])
             test_anchor = stable_test_anchor(test["nodeid"])
             html += f"""    
@@ -1031,8 +1078,8 @@ class JSONReporter:
       <span>— {test["status"].upper()}</span>
     </div>
     <div class="header-section meta">
-      <span class="nodeid-badge" style="display: flex; align-items: center; gap: 6px;">
-        <code style="font-size: 0.6em; color: #555;">{escape(test["nodeid"], quote=True)}</code>
+      <span class="nodeid-badge">
+        <code>{escape(test["nodeid"], quote=True)}</code>
           {self.generate_copy_button(test["nodeid"], "nodeid")}
           <button class="inline-copy-btn test-link-btn" onclick="event.stopPropagation(); copyTestLink('{test_anchor}', this)" title="Copy link to test">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1041,7 +1088,7 @@ class JSONReporter:
             </svg>
           </button>
       </span>
-      <span class="worker-id" style="background: #ddd; border-radius: 3px; padding: 2px 5px; font-size: 0.85em; font-weight: bold;">{test["worker"]}</span>
+      <span class="worker-id">{test["worker"]}</span>{similar_badge}
     </div>
 
     <div class="header-section badges-and-timing">
@@ -1079,13 +1126,7 @@ class JSONReporter:
         slowest_test_duration = slowest_test.get("duration", 0) if slowest_test else 0
 
         summary_html = f"""
-            <div style="padding: 1rem; background: {
-            "#e6f4ea" if failed_tests == 0 and error_tests == 0 else "#fdecea"
-        }; 
-            border: 1px solid {
-            "#2f7a33" if failed_tests == 0 and error_tests == 0 else "#a83232"
-        }; 
-            border-radius: 5px; margin-bottom: 1rem;">
+            <div class="report-summary {"success" if failed_tests == 0 and error_tests == 0 else "failure"}">
               {
             "<strong>Bingo!</strong> All your tests passed!"
             if failed_tests == 0 and error_tests == 0
@@ -1104,7 +1145,19 @@ class JSONReporter:
         html = html.replace(
             '<div id="tests-container">', summary_html + '<div id="tests-container">'
         )
-        html += "</div></body></html>"
+        if self.similar_error_groups:
+            from pytest_html_plus.similar_errors_ui import render_similar_errors
+
+            html += render_similar_errors(
+                self.similar_error_groups, self.results, stable_test_anchor
+            )
+        html += """
+    </div></div>
+    <footer class="report-footer">
+      Built by <a href="https://github.com/reporterplus/pytest-html-plus" target="_blank" rel="noopener noreferrer">reporterplus</a>
+    </footer>
+    </body></html>
+    """
 
         # Save report
         os.makedirs(self.output_dir, exist_ok=True)

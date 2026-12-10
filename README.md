@@ -1,8 +1,6 @@
-⚡ **Test your code, not your reporting setup.**
+**Beyond reporting. Built for faster debugging.**
 
-> A pytest report built for fast debugging, with parallel execution support, automatic screenshots, and shareable failure context.
-
-`pytest-html-plus` turns pytest results into portable debugging artifacts for CI, collaboration, and integrations, without a reporting platform.
+A self contained pytest report for faster debugging, with automatic screenshots, similar error navigation, shareable test links, and parallel execution support
 
 ➡️ [View Demo Report](https://reporterplus.github.io/pytest-html-plus/)
 
@@ -11,6 +9,8 @@
 ---
 
 ## 🚀 Quick Start
+
+Requires **Python 3.11 or newer**. Python 3.10 users can continue installing an older compatible release; pip normally selects the latest release compatible with their interpreter. Older releases do not automatically receive future fixes.
 
 ```bash
 pip install pytest-html-plus
@@ -25,7 +25,7 @@ By default, that generates a portable HTML report and structured JSON output. No
 ## Why pytest-html-plus?
 
 - ⚡ Produce one unified report with or without `pytest-xdist`.
-- 📸 Capture failure screenshots automatically for Selenium and Playwright tests.
+- 📸 Automatically capture screenshots on test failure with Playwright, Selenium, Appium, and other compatible drivers.
 - 📋 Keep errors, traces, logs, stdout, and stderr together in one report.
 - 🔄 Understand flaky tests with complete retry history.
 - 🔗 Share a direct link to an individual test result.
@@ -39,7 +39,7 @@ Run tests in parallel and receive one merged HTML and JSON report without an add
 
 #### 📸 See What Failed Automatically
 
-Capture Selenium and Playwright screenshots automatically and view them alongside the relevant failure context, with no custom hooks or decorators required.
+View screenshots from Playwright, Selenium, Appium, and other compatible drivers alongside the relevant failure context. The plugin detects screenshot-capable pages and drivers exposed through pytest fixtures.
 
 #### 📋 Everything You Need to Investigate a Failure
 
@@ -61,6 +61,13 @@ Copy a direct link to any test result and share it with your team. The report op
 
 <img width="3024" height="1778" alt="ScreenRecording2026-10-03at8 55 26AM-ezgif com-cut" src="https://github.com/user-attachments/assets/0c44a38f-7898-4a4d-8241-4f1d1c57ccfb" />
 
+#### Similar Errors — Find the failure. Spot the pattern. Debug together.
+
+The layers badge identifies tests with matching failure messages and lets you navigate between their results. Similar messages may have different causes. Enabled by default; disable with `--plus-similar-errors=false`.
+
+<img width="800" height="381" alt="Screen Recording 2026-10-31 at 10 10 37 PM" src="https://github.com/user-attachments/assets/833b68ce-64de-4675-9421-6fe5e6b78d6e" />
+
+
 #### 🔍 Find the Context You Need
 
 Search tests, errors, traces, issue references, documentation links, and custom references from the same report.
@@ -75,7 +82,7 @@ Search tests, errors, traces, issue references, documentation links, and custom 
 
 ## More Built In
 
-Also includes merged JUnit XML export, run metadata, slow-test visibility, reusable profiles, traceability helpers, email delivery, dynamic markers, and configurable output capture.
+Also includes merged JUnit XML export, run metadata, slow test visibility, reusable profiles, traceability helpers, email delivery, dynamic markers, and configurable output capture.
 
 **[See all features and configuration options →](https://pytest-html-plus.readthedocs.io/en/main/)**
 

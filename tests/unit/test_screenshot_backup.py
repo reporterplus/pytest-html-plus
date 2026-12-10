@@ -2,6 +2,8 @@
 
 import textwrap
 
+from pytest import ExitCode
+
 HTML_OUTPUT = "report_output"
 
 FAKE_PAGE_CONFTEST = textwrap.dedent(
@@ -39,6 +41,10 @@ def test_screenshot_retained_with_plus_no_html(pytester):
     pytester.makeconftest(FAKE_PAGE_CONFTEST)
 
     result = pytester.runpytest("--html-output", HTML_OUTPUT, "--plus-no-html")
+    assert result.ret == ExitCode.TESTS_FAILED, (
+        result.stdout.str(),
+        result.stderr.str(),
+    )
     result.assert_outcomes(failed=1)
     result.stdout.fnmatch_lines(["*AssertionError: html-plus-screenshot fail*"])
 
@@ -69,6 +75,10 @@ def test_screenshot_with_custom_screenshot(pytester):
 
     result = pytester.runpytest(
         "--html-output", HTML_OUTPUT, "--screenshots=cc", "--plus-no-html"
+    )
+    assert result.ret == ExitCode.TESTS_FAILED, (
+        result.stdout.str(),
+        result.stderr.str(),
     )
     result.assert_outcomes(failed=1)
     result.stdout.fnmatch_lines(["*AssertionError: html-plus-screenshot fail*"])
@@ -103,6 +113,10 @@ def test_screenshot_same_directory(pytester) -> None:
         HTML_OUTPUT,
         "--screenshots=report_output/screenshots",
         "--plus-no-html",
+    )
+    assert result.ret == ExitCode.TESTS_FAILED, (
+        result.stdout.str(),
+        result.stderr.str(),
     )
     result.assert_outcomes(failed=1)
     result.stdout.fnmatch_lines(["*AssertionError: html-plus-screenshot fail*"])
