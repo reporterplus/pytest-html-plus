@@ -9,7 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-_Changes merged to `main` but not yet released._
+### Added
+
+* Added a Dark mode toggle in the HTML report’s Execution Metadata header. Reports open in light mode and reset to light mode on reload.
+* Added a code-editor icon in the Execution Metadata header that opens the free pytest-html-plus extension on the VS Code Marketplace.
+* Added a “Built by reporterplus” footer that links to the pytest-html-plus project repository.
+
+### Changed
+
+* Clarified that automatic failure screenshots support Appium alongside Playwright, Selenium, and other compatible drivers exposed through pytest fixtures.
 
 ---
 
