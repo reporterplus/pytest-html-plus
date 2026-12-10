@@ -4,15 +4,11 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 import webbrowser
 from pathlib import Path
 
 import pytest
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
-    import tomli as tomllib
 
 from pytest_html_plus.compute_report_metadata import write_plus_metadata_if_main_worker
 from pytest_html_plus.extract_link import extract_links_from_item
@@ -36,6 +32,7 @@ OUTPUT_CHOICES = ("all", "failed-only", "none")
 WORKER_JSON_DIR_OPTION = "--worker-json-dir"
 DEFAULT_WORKER_JSON_DIR = ".pytest_worker_jsons"
 PROFILE_OPTION_MAP = {
+    "similar-errors": {"flag": "--plus-similar-errors", "kind": "explicit-bool"},
     "json-report": {"flag": "--json-report", "kind": "value"},
     "capture-screenshots": {"flag": "--capture-screenshots", "kind": "value"},
     "html-output": {"flag": "--html-output", "kind": "value"},
@@ -129,6 +126,14 @@ def _build_profile_args(profile_name, start_path=None):
             invalid_keys.append(raw_key)
             continue
 
+        if option["kind"] == "explicit-bool":
+            if not isinstance(value, bool):
+                raise pytest.UsageError(
+                    f"Profile '{profile_name}' option '{raw_key}' must be true or false"
+                )
+            profile_args.append(f"{option['flag']}={str(value).lower()}")
+            continue
+
         if option["kind"] == "bool":
             if not isinstance(value, bool):
                 raise pytest.UsageError(
@@ -138,7 +143,7 @@ def _build_profile_args(profile_name, start_path=None):
                 profile_args.append(option["flag"])
             continue
 
-        if not isinstance(value, (str, int, float)):
+        if not isinstance(value, str | int | float):
             raise pytest.UsageError(
                 f"Profile '{profile_name}' option '{raw_key}' "
                 "must be a string-like value"
@@ -342,6 +347,7 @@ def pytest_sessionfinish(session, exitstatus):
     merge_json_reports(
         directory=worker_dir if is_xdist else html_output,
         output_path=json_path,
+        similar_errors=resolve_similar_errors(session.config),
     )
 
     should_generate_html = not session.config.getoption("--plus-no-html")
@@ -461,10 +467,35 @@ def pytest_load_initial_conftests(args):
         args.append("--capture=tee-sys")
 
 
+def resolve_similar_errors(config):
+    explicit = config.getoption("--plus-similar-errors", default=None)
+    if explicit is not None:
+        return explicit == "true"
+    path = _find_pyproject_toml(getattr(config, "rootpath", None))
+    if path is None:
+        return True
+    with path.open("rb") as stream:
+        value = (
+            tomllib.load(stream)
+            .get("tool", {})
+            .get("pytest-html-plus", {})
+            .get("similar_errors", True)
+        )
+    if not isinstance(value, bool):
+        raise pytest.UsageError("similar_errors must be a TOML boolean")
+    return value
+
+
 def pytest_addoption(parser):
     group = parser.getgroup("pytest-html-plus", "pytest-html-plus reporting options")
 
     # General options
+    group.addoption(
+        "--plus-similar-errors",
+        choices=["true", "false"],
+        default=None,
+        help="Find similar final errors (default: true; use false to disable)",
+    )
     group.addoption(
         PROFILE_OPTION,
         action="store",

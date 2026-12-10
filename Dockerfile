@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright/python:v1.46.0-jammy
+FROM mcr.microsoft.com/playwright/python:v1.58.0-noble
 ENV POETRY_HOME="/opt/poetry" \
     PATH="/opt/poetry/bin:$PATH" \
     POETRY_NO_INTERACTION=1 \
