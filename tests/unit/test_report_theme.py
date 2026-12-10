@@ -171,3 +171,101 @@ def test_dark_palette_reaches_statuses_diagnostics_and_similar_errors(
     expect(page.get_by_role("button", name="Dark mode")).to_have_attribute(
         "aria-pressed", "true"
     )
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["desktop-light", "mobile-dark"])
+def test_report_header_and_footer_links(theme_page, theme_report, dark):
+    page = theme_page
+    marketplace = (
+        "https://marketplace.visualstudio.com/items"
+        "?itemName=reporterplus.pytest-html-plus-vscode"
+    )
+    repository = "https://github.com/reporterplus/pytest-html-plus"
+    organization = "https://github.com/reporterplus"
+    external_requests = []
+    page.context.on(
+        "request",
+        lambda request: (
+            external_requests.append(request.url)
+            if request.url.startswith(("http:", "https:"))
+            else None
+        ),
+    )
+    for destination in (marketplace, repository, organization):
+        page.context.route(destination, lambda route: route.fulfill(body="Destination"))
+    if dark:
+        page.set_viewport_size({"width": 360, "height": 800})
+
+    page.goto(theme_report.as_uri())
+    toggle = page.get_by_role("button", name="Dark mode")
+    if dark:
+        toggle.click()
+        page.get_by_role("heading", name="Execution Metadata").click()
+
+    link = page.get_by_role("link", name="Open the free VS Code extension in a new tab")
+    repository_link = page.get_by_role(
+        "link", name="Open the pytest-html-plus repository on GitHub in a new tab"
+    )
+    footer = page.get_by_role("contentinfo")
+    footer_link = footer.get_by_role("link", name="reporterplus")
+    table = page.locator(".report-metadata table")
+    expect(footer).to_have_text("Built by reporterplus")
+    expect(footer).to_have_css("text-align", "center")
+    expect(repository_link).to_have_attribute(
+        "title", "Support us with a star on GitHub"
+    )
+    expect(repository_link.locator("svg")).to_have_css("width", "18px")
+    expect(link).to_have_attribute(
+        "title", "Debug faster with the free VS Code extension"
+    )
+    expect(link.locator("svg")).to_have_css("width", "18px")
+    assert external_requests == []
+
+    toggle.focus()
+    page.keyboard.press("Tab")
+    expect(link).to_be_focused()
+    expect(link).to_have_css("outline-style", "solid")
+
+    page.keyboard.press("Tab")
+    expect(repository_link).to_be_focused()
+    expect(repository_link).to_have_css("outline-style", "solid")
+    assert repository_link.bounding_box()["y"] == link.bounding_box()["y"]
+
+    for outbound_link, destination in (
+        (link, marketplace),
+        (repository_link, repository),
+        (footer_link, organization),
+    ):
+        with page.context.expect_page() as new_page:
+            if dark:
+                outbound_link.click()
+            else:
+                outbound_link.press("Enter")
+        popup = new_page.value
+        expect(popup.locator("body")).to_have_text("Destination")
+        assert popup.url == destination
+        assert popup.evaluate("window.opener") is None
+        popup.close()
+
+    assert external_requests == [marketplace, repository, organization]
+    if dark:
+        expect(table).to_be_visible()
+    else:
+        expect(table).to_be_hidden()
+
+    page.locator("#universal-search").fill("no_test_matches_this")
+    expect(page.locator(".test:visible")).to_have_count(0)
+    expect(footer).to_be_visible()
+    expect(footer).to_have_count(1)
+
+
+def test_footer_is_visible_on_an_all_passing_report(
+    theme_page, reporter_factory, passing_test_result
+):
+    reporter = reporter_factory(results=[passing_test_result])
+    reporter.generate_html_report()
+    theme_page.goto(Path(reporter.output_dir, "report.html").as_uri())
+    expect(theme_page.locator(".report-summary.success")).to_be_visible()
+    footer = theme_page.get_by_role("contentinfo")
+    expect(footer).to_have_text("Built by reporterplus")
+    expect(footer).to_be_visible()

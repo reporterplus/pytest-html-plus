@@ -280,10 +280,13 @@ class JSONReporter:
       [data-theme="dark"] a:link {{ color: var(--link); }}
       [data-theme="dark"] a:visited {{ color: var(--visited); }}
       .report-metadata-heading {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }}
+      .report-metadata-actions {{ display: flex; align-items: center; gap: 4px; }}
+      .report-metadata-actions a:any-link {{ display: grid; place-items: center; width: 28px; height: 28px;
+        border-radius: 4px; color: var(--link, #0065a9); }}
       #theme-toggle {{ font: inherit; font-size: .8rem; cursor: pointer; min-height: 28px; padding: 2px 8px;
         border: 1px solid var(--edge, #888); border-radius: 4px; background: var(--panel, #fff); color: var(--ink, #333); }}
       #theme-toggle[aria-pressed="true"] {{ background: var(--raised); }}
-      #theme-toggle:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
+      #theme-toggle:focus-visible, .report-metadata-actions a:focus-visible, .report-footer a:focus-visible {{ outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }}
     
       body {{
   font-family: Arial, sans-serif;
@@ -449,6 +452,8 @@ class JSONReporter:
     .report-summary {{ padding:1rem; border:1px solid; border-radius:5px; margin-bottom:1rem; }}
     .report-summary.success {{ background:var(--pass-bg, #e6f4ea); border-color:var(--pass-accent, #2f7a33); }}
     .report-summary.failure {{ background:var(--error-bg, #fdecea); border-color:var(--error-accent, #a83232); }}
+    .report-footer {{ margin-top: .75rem; text-align: center; font-size: .8rem; color: var(--muted, #555); }}
+    .report-footer a:any-link {{ color: inherit; }}
     .hidden {{ display: none; }}
     </style>
 
@@ -781,7 +786,26 @@ class JSONReporter:
         Execution Metadata (click to toggle)
          {self.generate_copy_button(self.metadata, "metadata")}
     </h2>
+    <div class="report-metadata-actions">
     <button id="theme-toggle" type="button" aria-pressed="false" onclick="toggleTheme(this)">Dark mode</button>
+    <a href="https://marketplace.visualstudio.com/items?itemName=reporterplus.pytest-html-plus-vscode"
+       target="_blank" rel="noopener noreferrer" title="Debug faster with the free VS Code extension"
+       aria-label="Open the free VS Code extension in a new tab">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="1.5" y="2.5" width="15" height="13" rx="2"/>
+        <path d="M1.5 6h15M7 8.5l-2 2 2 2m4-4 2 2-2 2"/>
+      </svg>
+    </a>
+    <a href="https://github.com/reporterplus/pytest-html-plus" target="_blank" rel="noopener noreferrer"
+       title="Support us with a star on GitHub" aria-label="Open the pytest-html-plus repository on GitHub in a new tab">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 6v6m0 0v-1a3 3 0 0 1 3-3h1a3 3 0 0 0 3-3"/>
+        <circle cx="6" cy="4" r="2"/><circle cx="6" cy="14" r="2"/><circle cx="13" cy="3" r="2"/>
+      </svg>
+    </a>
+    </div>
     </div>
     <table class="hidden" style="margin-top:10px;">
         <tr><th>Title</th><td>{self.metadata.get("report_title", "")}</td></tr>
@@ -1139,7 +1163,13 @@ class JSONReporter:
             html += render_similar_errors(
                 self.similar_error_groups, self.results, stable_test_anchor
             )
-        html += "</div></body></html>"
+        html += """
+    </div></div>
+    <footer class="report-footer">
+      Built by <a href="https://github.com/reporterplus" target="_blank" rel="noopener noreferrer">reporterplus</a>
+    </footer>
+    </body></html>
+    """
 
         # Save report
         os.makedirs(self.output_dir, exist_ok=True)
