@@ -11,6 +11,19 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 _Changes merged to `main` but not yet released._
 
+### Changed
+
+* **Breaking:** Require Python 3.11 or newer; Python 3.10 users must use an older compatible release.
+* Update the Linux CI matrix to Python 3.11–3.14 and target Python 3.11 in Ruff.
+
+### Security
+
+* Require filelock >=4.3.0,<5 in development tooling to replace the vulnerable 3.25.2 dependency.
+
+### Removed
+
+* Remove the Python 3.10-only tomli dependency and use the standard-library tomllib parser.
+
 ---
 
 ## [1.4.0] — 2026-10-31

@@ -10,6 +10,8 @@ A self contained pytest report for faster debugging, with automatic screenshots,
 
 ## 🚀 Quick Start
 
+Requires **Python 3.11 or newer**. Python 3.10 users can continue installing an older compatible release; pip normally selects the latest release compatible with their interpreter. Older releases do not automatically receive future fixes.
+
 ```bash
 pip install pytest-html-plus
 # or

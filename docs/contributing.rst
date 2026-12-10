@@ -215,3 +215,11 @@ Questions?
 ----------
 
 Open an issue or start a `Discussion <https://github.com/reporterplus/pytest-html-plus/discussions>`_ on GitHub.
+
+Python compatibility
+--------------------
+
+Local development requires Python 3.11 or newer. CI tests Python 3.11 through
+3.14 on Linux and Python 3.11 on Windows. The development dependencies require
+filelock 4.3.0 or newer to address vulnerabilities in the locking dependency
+used by pre-commit tooling.

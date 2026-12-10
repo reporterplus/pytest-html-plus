@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 
 from pytest_html_plus.compute_filter_counts import compute_filter_count
@@ -113,9 +113,7 @@ class JSONReporter:
                 "line": lineno,
                 "stdout": stdout,
                 "stderr": stderr,
-                "timestamp": datetime.now(timezone.utc)
-                .isoformat()
-                .replace("+00:00", "Z"),
+                "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
                 "screenshot": screenshot,
                 "logs": logs or [],
                 "worker": worker,
@@ -132,9 +130,7 @@ class JSONReporter:
                     "trace": trace,
                     "error": error,
                     "duration": duration,
-                    "timestamp": datetime.now(timezone.utc)
-                    .isoformat()
-                    .replace("+00:00", "Z"),
+                    "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
                 }
             )
         # Append attempt (only for call phase)
