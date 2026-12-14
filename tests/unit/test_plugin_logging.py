@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import textwrap
@@ -57,7 +58,20 @@ def run_pytest(tmp_path, test_source, extra_args=None):
     if extra_args:
         cmd.extend(extra_args)
 
-    result = subprocess.run(cmd, cwd=str(tmp_path), capture_output=True, text=True)
+    # This subprocess starts a separate pytest session, not an xdist worker.
+    env = os.environ.copy()
+    for key in (
+        "PYTEST_XDIST_WORKER",
+        "PYTEST_XDIST_WORKER_COUNT",
+        "PYTEST_XDIST_TESTRUNUID",
+        "PYTEST_ADDOPTS",
+        "PYTEST_CURRENT_TEST",
+    ):
+        env.pop(key, None)
+
+    result = subprocess.run(
+        cmd, cwd=str(tmp_path), env=env, capture_output=True, text=True
+    )
     return result, report_file
 
 
@@ -90,6 +104,23 @@ def test_passing_test_is_logged_in_json_report(tmp_path):
     results = load_results(report_file)
     found = any(t["nodeid"].endswith("test_always_passes") for t in results)
     assert found, "Passing test not logged in JSON report"
+
+
+def test_subprocess_report_ignores_parent_xdist_worker(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTEST_XDIST_WORKER", "gw0")
+    monkeypatch.setenv("PYTEST_XDIST_WORKER_COUNT", "2")
+    monkeypatch.setenv("PYTEST_XDIST_TESTRUNUID", "parent-test-run")
+    result, report_file = run_pytest(
+        tmp_path,
+        """
+        def test_always_passes():
+            assert True
+        """,
+    )
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert report_file.is_file(), result.stdout
+    assert len(load_results(report_file)) == 1
 
 
 def test_failing_test_is_logged_with_error(tmp_path):
