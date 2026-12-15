@@ -3,9 +3,11 @@ import re
 import subprocess
 import sys
 
+import pytest
 from playwright.sync_api import expect
 
 
+@pytest.mark.smoke
 def test_generated_report_shows_passing_test(page, tmp_path):
     sample = tmp_path / "test_report_smoke.py"
     sample.write_text("def test_report_smoke():\n    assert True\n", encoding="utf-8")

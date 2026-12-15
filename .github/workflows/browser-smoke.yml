@@ -1,0 +1,37 @@
+name: Browser Smoke Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Poetry
+        run: python -m pip install poetry
+
+      - name: Install project dependencies
+        run: poetry install --with dev
+
+      - name: Install Chromium and its dependencies
+        run: poetry run playwright install --with-deps chromium
+
+      - name: Run Chromium smoke tests
+        run: poetry run pytest tests/browser -m smoke --browser chromium --should-open-report=never
