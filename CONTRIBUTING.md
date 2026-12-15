@@ -89,6 +89,12 @@ poetry run pytest tests/unit -k "{{your-test-name}}"
 
 ### Run with xdist (parallel)
 
+For the local setup, run this with Poetry:
+
+```bash
+poetry run pytest tests/unit --reruns 1 -n auto
+```
+
 For the Docker setup, run this from the host:
 
 ```bash
