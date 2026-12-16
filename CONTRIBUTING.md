@@ -21,7 +21,7 @@ Thanks for your interest in contributing! This guide covers everything you need 
 
 ### Option A — Local (recommended for most contributions)
 
-Prerequisites: Python ≥ 3.10, [Poetry](https://python-poetry.org/docs/#installation).
+Prerequisites: Python 3.11 or newer and [Poetry](https://python-poetry.org/docs/#installation). This option does not require Docker.
 
 ```bash
 git clone https://github.com/reporterplus/pytest-html-plus.git
@@ -31,7 +31,7 @@ cd pytest-html-plus
 poetry install --with dev
 
 # Verify the install worked
-make test
+poetry run pytest tests/unit --reruns 1
 ```
 
 Expected output on a clean install:
@@ -51,17 +51,25 @@ cd pytest-html-plus
 # Build the dev image (only needed once, or after pyproject.toml changes)
 make build
 
-# Drop into a shell inside the container
-make shell
+# Run the unit tests from the repository root
+make test
 ```
 
-From inside the container shell, all the same `make` commands work.
+Run `make test`, `make lint`, and `make fix` from the host. These targets start a container. To open an interactive shell in the container, run `make shell` from the host.
 
 ---
 
 ## Running Tests
 
 ### Unit tests (fast, no browser needed)
+
+Local setup:
+
+```bash
+poetry run pytest tests/unit --reruns 1
+```
+
+Docker setup (after `make build`):
 
 ```bash
 make test
@@ -81,6 +89,14 @@ poetry run pytest tests/unit -k "{{your-test-name}}"
 
 ### Run with xdist (parallel)
 
+For the local setup, run this with Poetry:
+
+```bash
+poetry run pytest tests/unit --reruns 1 -n auto
+```
+
+For the Docker setup, run this from the host:
+
 ```bash
 make test-with-xdist
 ```
@@ -93,13 +109,23 @@ A clean run prints a summary at the end:
 ========================= X passed in Y.Zs ==========================
 ```
 
-If you see import errors on first run, make sure you ran `poetry install --with dev` first.
+For the local setup, run `poetry install --with dev` before running tests with Poetry. For Docker, run `make build` first.
 
 ---
 
 ## Linting and Formatting
 
 We use [ruff](https://docs.astral.sh/ruff/) for linting and formatting.
+
+Local setup:
+
+```bash
+poetry run ruff check .       # check for issues
+poetry run ruff check . --fix # auto-fix lint issues
+poetry run ruff format .      # format code
+```
+
+Docker setup:
 
 ```bash
 make lint    # check for issues
@@ -128,17 +154,9 @@ After this, lint runs automatically on every `git commit`.
 
 3. **Add or update tests** in `tests/unit/` for any logic you changed. We aim to keep coverage above 80%.
 
-4. **Run the test suite** and confirm everything passes:
+4. **Run the unit tests** and confirm everything passes. Use the commands in [Running Tests](#running-tests) for your setup.
 
-   ```bash
-   make test
-   ```
-
-5. **Run lint** and fix any issues:
-
-   ```bash
-   make fix
-   ```
+5. **Run lint** and fix any issues. Use the commands in [Linting and Formatting](#linting-and-formatting) for your setup.
 
 6. **Update the docs** in `docs/` or `README.md` if your change affects user-facing behaviour.
 
@@ -163,8 +181,7 @@ After this, lint runs automatically on every `git commit`.
 
 Before marking as Ready for Review:
 
-- [ ] `make test` passes
-- [ ] `make lint` passes
+- [ ] Unit tests and lint pass using the local or Docker commands above.
 - [ ] Tests added or updated for changed behaviour
 - [ ] README / docs updated if user-facing behaviour changed
 - [ ] Changelog entry added under `[Unreleased]` in `CHANGELOG.md`
