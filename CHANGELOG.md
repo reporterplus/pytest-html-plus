@@ -54,6 +54,10 @@ _Changes merged to `main` but not yet released._
 
 * Removed the “Sort by longest running tests” control from the HTML report. Users can no longer reorder test cards by duration through this control.
 
+### Added
+
+* Add --plus-no-html to skip generate HTML report.
+
 ---
 
 ## [1.3.1] — 2026-10-08
