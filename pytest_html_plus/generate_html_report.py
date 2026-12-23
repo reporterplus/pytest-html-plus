@@ -8,7 +8,11 @@ from datetime import UTC, datetime
 from html import escape
 
 from pytest_html_plus.compute_filter_counts import compute_filter_count
-from pytest_html_plus.resolver_driver import sanitize_filename
+from pytest_html_plus.resolver_driver import (
+    SCREENSHOT_PREFIX,
+    sanitize_filename,
+    screenshot_filename,
+)
 from pytest_html_plus.utils import extract_error_block, extract_trace_block
 
 
@@ -189,24 +193,32 @@ class JSONReporter:
                     if not os.path.exists(dest_path):
                         shutil.copyfile(src_path, dest_path)
 
-    def find_screenshot_and_copy(self, test_name):
-        """
-        We'll look for any .png file where test_name
-        is contained in the filename (partial match)
-        """
+    def find_screenshot_and_copy(self, test_name, nodeid=None):
+        """Prefer the exact generated screenshot; keep legacy/manual PNG lookup."""
         screenshots_output_dir = os.path.join(self.output_dir, "screenshots")
         os.makedirs(screenshots_output_dir, exist_ok=True)
+        expected = screenshot_filename(nodeid) if nodeid else None
+        legacy_match = None
         for root, _, files in os.walk(self.screenshots_dir):
             for file in files:
-                if file.endswith(".png") and test_name in file:
+                if not file.endswith(".png"):
+                    continue
+                if file == expected:
                     src_path = os.path.join(root, file)
-
                     dest_path = os.path.join(screenshots_output_dir, file)
-
                     shutil.copyfile(src_path, dest_path)
-
-                    # Return relative path from output_dir for HTML src
                     return os.path.join("screenshots", file)
+                if (
+                    legacy_match is None
+                    and not file.startswith(SCREENSHOT_PREFIX)
+                    and test_name in file
+                ):
+                    legacy_match = os.path.join(root, file)
+
+        if legacy_match:
+            file = os.path.basename(legacy_match)
+            shutil.copyfile(legacy_match, os.path.join(screenshots_output_dir, file))
+            return os.path.join("screenshots", file)
         return None
 
     def generate_copy_button(self, content, label):
@@ -910,13 +922,8 @@ class JSONReporter:
                     else "error" if test["status"] == "error" else "skipped"
                 )
             )
-            # NOTE: Parammetrized test name may contains unsupport filesystem-safe chars
-            # Use test_name will not match the screenshot.
-            # 1. use test["screenshot"] which is the the screenshot path will lost the wild pattern
-            # *2. use sanitize_filename which replace non-alphanumeric will match the screenshot filename pattern
-            # 3. try to split parametrized will be hard
             screenshot_path = self.find_screenshot_and_copy(
-                sanitize_filename(test["test"])
+                sanitize_filename(test["test"]), test.get("nodeid")
             )
             screenshot_html = (
                 f'<div class="details-screenshot"><img src="{screenshot_path}" alt="Screenshot" onclick="toggleFullscreen(this)"></div>'

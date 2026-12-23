@@ -1,7 +1,11 @@
 import os
 from unittest.mock import Mock, patch
 
-from pytest_html_plus.resolver_driver import resolve_driver, take_screenshot_generic
+from pytest_html_plus.resolver_driver import (
+    resolve_driver,
+    screenshot_filename,
+    take_screenshot_generic,
+)
 
 
 def test_resolve_driver_prefers_page_over_others():
@@ -76,10 +80,11 @@ def test_take_screenshot_with_screenshot_method(mock_makedirs):
     mock_driver.screenshot = Mock()
     item = Mock()
     item.name = "test_case"
+    item.nodeid = "test_example.py::test_case"
 
     result = take_screenshot_generic("screenshots", item, mock_driver)
 
-    expected_path = os.path.join("screenshots", "test_case_failure.png")
+    expected_path = os.path.join("screenshots", screenshot_filename(item.nodeid))
     mock_makedirs.assert_called_once_with("screenshots", exist_ok=True)
     mock_driver.screenshot.assert_called_once_with(path=expected_path)
     assert result == expected_path
@@ -94,10 +99,11 @@ def test_take_screenshot_with_save_screenshot_method(mock_makedirs):
 
     item = Mock()
     item.name = "test_case"
+    item.nodeid = "test_example.py::test_case"
 
     result = take_screenshot_generic("screenshots", item, mock_driver)
 
-    expected_path = os.path.join("screenshots", "test_case_failure.png")
+    expected_path = os.path.join("screenshots", screenshot_filename(item.nodeid))
     mock_makedirs.assert_called_once_with("screenshots", exist_ok=True)
     mock_driver.save_screenshot.assert_called_once_with(expected_path)
     assert result == expected_path
@@ -108,6 +114,7 @@ def test_take_screenshot_raises_on_invalid_driver(mock_makedirs):
     mock_driver = object()  # No screenshot or save_screenshot
     item = Mock()
     item.name = "test_invalid"
+    item.nodeid = "test_example.py::test_invalid"
 
     try:
         take_screenshot_generic("screenshots", item, mock_driver)
@@ -127,10 +134,11 @@ def test_take_screenshot_with_custom_path(mock_join, mock_makedirs):
 
     item = Mock()
     item.name = "custom_test"
+    item.nodeid = "test_example.py::custom_test"
 
     path = take_screenshot_generic("custom_dir", item, mock_driver)
 
     mock_makedirs.assert_called_once_with("custom_dir", exist_ok=True)
-    mock_join.assert_called_once_with("custom_dir", "custom_test_failure.png")
+    mock_join.assert_called_once_with("custom_dir", screenshot_filename(item.nodeid))
     mock_driver.screenshot.assert_called_once_with(path="custom_dir/custom_file.png")
     assert path == "custom_dir/custom_file.png"

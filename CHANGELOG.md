@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 _Changes merged to `main` but not yet released._
 
+### Fixed
+
+* Use bounded, unique filenames for automatic screenshots, preserving full test IDs in reports. Screenshot capture errors no longer interrupt pytest execution.
+
 ---
 
 ## [1.5.0] — 2026-12-11

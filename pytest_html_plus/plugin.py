@@ -242,7 +242,8 @@ def pytest_runtest_makereport(item, call):
                 except KeyError:
                     caplog_text = None
 
-        screenshot_path = config.getoption("--screenshots") or "screenshots"
+        screenshot_dir = config.getoption("--screenshots") or "screenshots"
+        screenshot_path = None
 
         should_capture_screenshot = report.when in ("setup", "call") and (
             capture_option == "all"
@@ -250,9 +251,17 @@ def pytest_runtest_makereport(item, call):
         )
 
         if should_capture_screenshot:
-            driver = resolve_driver(item)
-            if driver:
-                screenshot_path = take_screenshot_generic(screenshot_path, item, driver)
+            try:
+                driver = resolve_driver(item)
+                if driver:
+                    screenshot_path = take_screenshot_generic(
+                        screenshot_dir, item, driver
+                    )
+            except Exception as exc:
+                # Screenshots are diagnostic only; keep reporting the original result.
+                logger.warning(
+                    "Could not capture screenshot for %s: %s", item.nodeid, exc
+                )
 
         worker_id = os.getenv("PYTEST_XDIST_WORKER") or "main"
 
