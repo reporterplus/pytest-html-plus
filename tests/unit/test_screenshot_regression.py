@@ -145,3 +145,16 @@ def test_exact_screenshot_preferred_and_legacy_fallback_preserved(reporter_facto
     # The generated screenshot from another node ID must never match a legacy lookup.
     (screenshots / legacy).unlink()
     assert reporter.find_screenshot_and_copy("test", "test_other.py::test") is None
+
+
+def test_manually_named_screenshot_with_generated_prefix(reporter_factory):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    manual = "pytest-html-plus-test_login.png"
+    (screenshots / manual).write_bytes(b"manual screenshot")
+
+    result = reporter.find_screenshot_and_copy("test_login", "test_file.py::test_login")
+
+    assert result is not None
+    assert Path(result).name == manual
+    assert (Path(reporter.output_dir) / result).read_bytes() == b"manual screenshot"

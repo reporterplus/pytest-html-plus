@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 from datetime import UTC, datetime
 from html import escape
@@ -14,6 +15,10 @@ from pytest_html_plus.resolver_driver import (
     screenshot_filename,
 )
 from pytest_html_plus.utils import extract_error_block, extract_trace_block
+
+GENERATED_SCREENSHOT_PATTERN = re.compile(
+    rf"{re.escape(SCREENSHOT_PREFIX)}[0-9a-f]{{64}}_failure\.png"
+)
 
 
 def stable_test_anchor(nodeid):
@@ -210,7 +215,7 @@ class JSONReporter:
                     return os.path.join("screenshots", file)
                 if (
                     legacy_match is None
-                    and not file.startswith(SCREENSHOT_PREFIX)
+                    and not GENERATED_SCREENSHOT_PATTERN.fullmatch(file)
                     and test_name in file
                 ):
                     legacy_match = os.path.join(root, file)
