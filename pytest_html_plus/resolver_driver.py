@@ -1,4 +1,7 @@
+import hashlib
 import os
+
+SCREENSHOT_PREFIX = "pytest-html-plus-"
 
 
 def resolve_driver(item):
@@ -31,9 +34,15 @@ def sanitize_filename(name):
     return "".join(c if c.isalnum() else "_" for c in name)
 
 
+def screenshot_filename(nodeid):
+    """A bounded, filesystem-safe name unique to the full pytest node ID."""
+    digest = hashlib.sha256(nodeid.encode("utf-8")).hexdigest()
+    return f"{SCREENSHOT_PREFIX}{digest}_failure.png"
+
+
 def take_screenshot_generic(path, item, driver):
     os.makedirs(path, exist_ok=True)
-    filename = os.path.join(path, f"{sanitize_filename(item.name)}_failure.png")
+    filename = os.path.join(path, screenshot_filename(item.nodeid))
 
     if hasattr(driver, "screenshot"):
         driver.screenshot(path=filename)
