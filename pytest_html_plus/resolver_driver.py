@@ -52,6 +52,7 @@ def take_screenshot_generic(path, item, driver):
     os.makedirs(path, exist_ok=True)
     filename = os.path.join(path, screenshot_filename(item.nodeid))
     temp_filename = os.path.join(path, f".tmp-{uuid.uuid4().hex}.png")
+    promoted = False
 
     try:
         if hasattr(driver, "screenshot"):
@@ -62,22 +63,17 @@ def take_screenshot_generic(path, item, driver):
             result = driver.get_screenshot_as_file(temp_filename)
         else:
             raise RuntimeError(f"No screenshot method found for: {type(driver)}")
-    except Exception:
-        _remove_file_quietly(temp_filename)
-        raise
 
-    if (
-        result is False
-        or not os.path.isfile(temp_filename)
-        or os.path.getsize(temp_filename) == 0
-    ):
-        _remove_file_quietly(temp_filename)
-        return None
+        if (
+            result is False
+            or not os.path.isfile(temp_filename)
+            or os.path.getsize(temp_filename) == 0
+        ):
+            return None
 
-    try:
         os.replace(temp_filename, filename)
-    except Exception:
-        _remove_file_quietly(temp_filename)
-        raise
-
-    return filename
+        promoted = True
+        return filename
+    finally:
+        if not promoted:
+            _remove_file_quietly(temp_filename)

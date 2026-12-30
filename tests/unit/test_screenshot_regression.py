@@ -218,3 +218,49 @@ def test_empty_screenshot_file_is_cleaned_up(reporter_factory):
     assert result is None
     assert list(screenshots.iterdir()) == []
     assert reporter.find_screenshot_and_copy(item.name, nodeid) is None
+
+
+def test_partial_screenshot_cleaned_up_on_validation_error(
+    reporter_factory, monkeypatch
+):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    nodeid = "test_file.py::test_validation_error"
+    item = SimpleNamespace(name="test_validation_error", nodeid=nodeid)
+
+    class FakeDriver:
+        def screenshot(self, path):
+            Path(path).write_bytes(b"partial PNG data")
+
+    def fail_getsize(_path):
+        raise OSError("stat failed")
+
+    monkeypatch.setattr(os.path, "getsize", fail_getsize)
+
+    with pytest.raises(OSError, match="stat failed"):
+        take_screenshot_generic(str(screenshots), item, FakeDriver())
+
+    assert list(screenshots.iterdir()) == []
+    assert reporter.find_screenshot_and_copy(item.name, nodeid) is None
+
+
+def test_partial_screenshot_cleaned_up_on_rename_error(reporter_factory, monkeypatch):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    nodeid = "test_file.py::test_rename_error"
+    item = SimpleNamespace(name="test_rename_error", nodeid=nodeid)
+
+    class FakeDriver:
+        def screenshot(self, path):
+            Path(path).write_bytes(b"complete PNG data")
+
+    def fail_replace(_src, _dst):
+        raise OSError("rename failed")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="rename failed"):
+        take_screenshot_generic(str(screenshots), item, FakeDriver())
+
+    assert list(screenshots.iterdir()) == []
+    assert reporter.find_screenshot_and_copy(item.name, nodeid) is None
