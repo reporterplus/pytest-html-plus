@@ -158,3 +158,63 @@ def test_manually_named_screenshot_with_generated_prefix(reporter_factory):
     assert result is not None
     assert Path(result).name == manual
     assert (Path(reporter.output_dir) / result).read_bytes() == b"manual screenshot"
+
+
+def test_partial_screenshot_cleaned_up_on_exception(reporter_factory):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    nodeid = "test_file.py::test_partial_failure"
+    item = SimpleNamespace(name="test_partial_failure", nodeid=nodeid)
+
+    class FakeDriver:
+        def screenshot(self, path):
+            Path(path).write_bytes(b"partial PNG data")
+            raise OSError("Disk full")
+
+    with pytest.raises(OSError, match="Disk full"):
+        take_screenshot_generic(str(screenshots), item, FakeDriver())
+
+    assert list(screenshots.iterdir()) == []
+    assert reporter.find_screenshot_and_copy(item.name, nodeid) is None
+
+
+@pytest.mark.parametrize("method_name", ["save_screenshot", "get_screenshot_as_file"])
+def test_partial_screenshot_cleaned_up_when_driver_returns_false(
+    reporter_factory, method_name
+):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    nodeid = f"test_file.py::test_false_{method_name}"
+    item = SimpleNamespace(name=f"test_false_{method_name}", nodeid=nodeid)
+
+    class FakeSeleniumDriver:
+        pass
+
+    def _capture(self, path):
+        Path(path).write_bytes(b"partial PNG data")
+        return False
+
+    setattr(FakeSeleniumDriver, method_name, _capture)
+
+    result = take_screenshot_generic(str(screenshots), item, FakeSeleniumDriver())
+
+    assert result is None
+    assert list(screenshots.iterdir()) == []
+    assert reporter.find_screenshot_and_copy(item.name, nodeid) is None
+
+
+def test_empty_screenshot_file_is_cleaned_up(reporter_factory):
+    reporter = reporter_factory()
+    screenshots = Path(reporter.screenshots_dir)
+    nodeid = "test_file.py::test_empty_capture"
+    item = SimpleNamespace(name="test_empty_capture", nodeid=nodeid)
+
+    class EmptyDriver:
+        def screenshot(self, path):
+            Path(path).write_bytes(b"")
+
+    result = take_screenshot_generic(str(screenshots), item, EmptyDriver())
+
+    assert result is None
+    assert list(screenshots.iterdir()) == []
+    assert reporter.find_screenshot_and_copy(item.name, nodeid) is None

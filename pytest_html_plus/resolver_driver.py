@@ -1,5 +1,6 @@
 import hashlib
 import os
+import uuid
 
 SCREENSHOT_PREFIX = "pytest-html-plus-"
 
@@ -40,17 +41,43 @@ def screenshot_filename(nodeid):
     return f"{SCREENSHOT_PREFIX}{digest}_failure.png"
 
 
+def _remove_file_quietly(filepath):
+    try:
+        os.unlink(filepath)
+    except OSError:
+        pass
+
+
 def take_screenshot_generic(path, item, driver):
     os.makedirs(path, exist_ok=True)
     filename = os.path.join(path, screenshot_filename(item.nodeid))
+    temp_filename = os.path.join(path, f".tmp-{uuid.uuid4().hex}.png")
 
-    if hasattr(driver, "screenshot"):
-        driver.screenshot(path=filename)
-    elif hasattr(driver, "save_screenshot"):
-        driver.save_screenshot(filename)
-    elif hasattr(driver, "get_screenshot_as_file"):
-        driver.get_screenshot_as_file(filename)
-    else:
-        raise RuntimeError(f"No screenshot method found for: {type(driver)}")
+    try:
+        if hasattr(driver, "screenshot"):
+            result = driver.screenshot(path=temp_filename)
+        elif hasattr(driver, "save_screenshot"):
+            result = driver.save_screenshot(temp_filename)
+        elif hasattr(driver, "get_screenshot_as_file"):
+            result = driver.get_screenshot_as_file(temp_filename)
+        else:
+            raise RuntimeError(f"No screenshot method found for: {type(driver)}")
+    except Exception:
+        _remove_file_quietly(temp_filename)
+        raise
+
+    if (
+        result is False
+        or not os.path.isfile(temp_filename)
+        or os.path.getsize(temp_filename) == 0
+    ):
+        _remove_file_quietly(temp_filename)
+        return None
+
+    try:
+        os.replace(temp_filename, filename)
+    except Exception:
+        _remove_file_quietly(temp_filename)
+        raise
 
     return filename
