@@ -113,6 +113,33 @@ For the local setup, run `poetry install --with dev` before running tests with P
 
 ---
 
+### Preview Similar Errors badges
+
+The manual demo is skipped by default. Run `make demo-similar-errors` with the
+development Docker image, or enable it for one local run with Poetry.
+
+```bash
+RUN_SIMILAR_ERRORS_DEMO=1 poetry run pytest tests/dummy_tests/demo_similar_errors.py \
+    --plus-similar-errors=true --html-output=report_output_similar_errors --should-open-report=never
+```
+
+Expect 5 failures, 2 setup errors, 1 pass, and a nonzero exit status.
+Open `report_output_similar_errors/report.html` to inspect the badges.
+
+### Preview Similar Errors after retries
+
+The retry demo is skipped by default. Run `make demo-similar-errors-retry` with
+the development Docker image, or enable it for one local run with Poetry.
+
+```bash
+RUN_SIMILAR_ERRORS_RETRY_DEMO=1 poetry run pytest tests/unit/test_similar_errors_retry_lifecycle.py \
+    --plus-similar-errors=true --html-output=report_output_retry_lifecycle --should-open-report=never
+```
+
+Expect six reruns and a nonzero exit status. Open
+`report_output_retry_lifecycle/report.html` and verify that the setup, call,
+and teardown failures form one group based on their matching final errors.
+
 ## Linting and Formatting
 
 We use [ruff](https://docs.astral.sh/ruff/) for linting and formatting.
