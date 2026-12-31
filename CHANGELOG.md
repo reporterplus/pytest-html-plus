@@ -11,9 +11,21 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 _Changes merged to `main` but not yet released._
 
+---
+
+## [1.5.1] — 2026-12-31
+
 ### Fixed
 
-* Use bounded, unique filenames for automatic screenshots, preserving full test IDs in reports. Screenshot capture errors no longer interrupt pytest execution.
+* Automatic screenshots now use fixed-length filenames derived from the full pytest node ID. This prevents filename errors for long parameter values and keeps screenshots distinct for tests with the same name in different files. Reports still display the full test ID.
+* Screenshot capture errors no longer interrupt pytest or obscure the original test failure.
+* Failed captures no longer leave partial or empty images in the HTML report. The plugin saves the final screenshot only after the driver succeeds and writes a non-empty file.
+
+### Changed
+
+* Updated local setup instructions for contributors.
+* Isolated logging test subprocesses from parent pytest-xdist workers.
+* Added Chromium smoke tests for generated reports, including the display of failure details.
 
 ---
 
@@ -346,7 +358,8 @@ _Changes merged to `main` but not yet released._
 
 ---
 
-[Unreleased]: https://github.com/reporterplus/pytest-html-plus/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/reporterplus/pytest-html-plus/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/reporterplus/pytest-html-plus/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.3.1...v1.4.0
 [1.3.0]: https://github.com/reporterplus/pytest-html-plus/compare/v1.2.1...v1.3.0
