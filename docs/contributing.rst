@@ -27,6 +27,10 @@ Useful commands:
      - Build the dev Docker image
    * - ``make test``
      - Run the full test suite
+   * - ``make demo-similar-errors``
+     - Generate a report with intentional failures for manual inspection
+   * - ``make demo-similar-errors-retry``
+     - Preview matching errors after setup, call, and teardown retries
    * - ``make lint``
      - Check for lint errors (ruff)
    * - ``make fix``
@@ -46,33 +50,49 @@ inspection only.
 Preview with intentional failures
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The intentional-failure demos are commented out by default. For manual badge
-inspection, first uncomment the marked block in
-``tests/dummy_tests/demo_similar_errors.py``, then run the Docker demo:
+The basic demo is skipped unless ``RUN_SIMILAR_ERRORS_DEMO=1`` is set.
+After building the development image, run the Docker target to enable it
+for one invocation:
 
 .. code-block:: bash
 
    make demo-similar-errors
+
+To run locally with Poetry:
+
+.. code-block:: bash
+
+   RUN_SIMILAR_ERRORS_DEMO=1 poetry run pytest tests/dummy_tests/demo_similar_errors.py \
+       --plus-similar-errors=true --html-output=report_output_similar_errors --should-open-report=never
+
+Expect **5 failed, 1 passed, 2 errors** and a nonzero exit status.
+Make reports an error even when the demo generated the report successfully.
 
 Open ``report_output_similar_errors/report.html``. Four matching failures display
 a layers icon with **3** each; two matching setup errors display a layers icon
 with **1** each. An unrelated failure and a passing test have no badge. Click a badge to
 navigate to another matching test.
 
-The enabled demo exits with a nonzero status by design. Comment the block out
-again after inspection. Automated feature coverage remains active in
+Automated feature coverage remains active in
 ``tests/unit/test_similar_errors.py`` and
 ``tests/unit/test_similar_errors_copy_links.py``.
 
-For setup, call, and teardown retry scenarios, the separately commented demo in
-``tests/unit/test_similar_errors_retry_lifecycle.py`` includes its own enable/run
-instructions. Do not leave it enabled in the normal unit suite.
+Preview errors after retries
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-To run the basic demo directly in your Python environment after uncommenting it:
+Run ``make demo-similar-errors-retry`` with the development Docker image,
+or enable the retry demo for one local run:
 
 .. code-block:: bash
 
-   pytest tests/dummy_tests/demo_similar_errors.py --plus-similar-errors=true --html-output=report_output_similar_errors
+   RUN_SIMILAR_ERRORS_RETRY_DEMO=1 poetry run pytest tests/unit/test_similar_errors_retry_lifecycle.py \
+       --plus-similar-errors=true --html-output=report_output_retry_lifecycle --should-open-report=never
+
+The three tests are skipped by default. When enabled, each retries twice.
+Expect six reruns and a nonzero exit status. Open
+``report_output_retry_lifecycle/report.html`` and check that the setup, call,
+and teardown failures share one group. Their first two errors differ, but
+their final error messages match.
 
 .. _similar-errors-benchmarks:
 

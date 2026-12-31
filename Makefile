@@ -1,4 +1,4 @@
-.PHONY: build build-with-dev-dependencies shell test test-with-xdist lint fix install-formatter dist clean
+.PHONY: build build-with-dev-dependencies shell test test-with-xdist demo-similar-errors demo-similar-errors-retry lint fix install-formatter dist clean
 
 IMAGE_NAME = pytest-html-plus
 SRC_DIR    = $(shell pwd)
@@ -26,6 +26,14 @@ test:
 
 test-with-xdist:
 	$(DOCKER_RUN) poetry run pytest tests/unit --reruns 1 -n auto
+
+demo-similar-errors:
+	$(DOCKER_RUN) env RUN_SIMILAR_ERRORS_DEMO=1 poetry run pytest tests/dummy_tests/demo_similar_errors.py \
+		--plus-similar-errors=true --html-output=report_output_similar_errors --should-open-report=never
+
+demo-similar-errors-retry:
+	$(DOCKER_RUN) env RUN_SIMILAR_ERRORS_RETRY_DEMO=1 poetry run pytest tests/unit/test_similar_errors_retry_lifecycle.py \
+		--plus-similar-errors=true --html-output=report_output_retry_lifecycle --should-open-report=never
 
 lint:
 	$(DOCKER_RUN) poetry run ruff check .

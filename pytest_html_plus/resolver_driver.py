@@ -45,6 +45,7 @@ def _remove_file_quietly(filepath):
     try:
         os.unlink(filepath)
     except OSError:
+        # Cleanup is best-effort and must not mask the original capture error.
         pass
 
 
